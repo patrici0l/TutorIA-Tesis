@@ -1,36 +1,31 @@
-<section class="intro page-heading fade-in">
-  <h2>Actividades y práctica</h2>
-</section>
-
-<a class="assignment-shortcut" routerLink="/solicitar">
-  <div><span class="eyebrow">AYUDA PARA APRENDER</span><h2>Solicita contenido sobre tu materia</h2>
-    <p>Pide una explicación, un ejemplo, una pista o una revisión de tu respuesta con las fuentes de tu profesor.</p></div>
-  <span class="shortcut-action">Solicitar contenido <span aria-hidden="true">→</span></span>
-</a>
-
-<a class="assignment-shortcut" routerLink="/actividades">
-  <div>
-    <span class="eyebrow">ACTIVIDADES DE TU PROFESOR</span>
-    <h2>Continúa con tus actividades</h2>
-    <p>Abre una actividad, revisa sus indicaciones y guarda tu resultado.</p>
+<div class="dashboard">
+  <div class="work">
+    <section>
+      <header><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5H4v16h16V5h-3 M8 3h8v4H8z M8 13l3 3 5-6"/></svg>Tus actividades pendientes</h2><a routerLink="/actividades">Ver todas →</a></header>
+      @if (activityError()) { <p role="alert">No se pudieron cargar tus actividades. <button (click)="loadActivities()">Reintentar</button></p> }
+      @else if (activities(); as page) {
+        @for (activity of page.items; track activity.id) {
+          <a class="activity" [routerLink]="['/actividades', activity.id]"><span>{{ activity.title }}</span>
+            <small>Abrir →</small></a>
+        } @empty { <p>Estás al día con los ejercicios asignados. En «Ver todas» puedes consultar también los materiales de lectura.</p> }
+      } @else { <p role="status">Consultando actividades…</p> }
+    </section>
+    <section><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 12-12-3-3L5 16z M14 7l3 3"/></svg>Práctica por materia</h2>
+      <div class="practice"><div><h3>Cálculo Diferencial</h3><p>Fundamentos y reglas de derivación. Cada bloque tiene tres preguntas con explicación.</p></div>
+      <a class="action" routerLink="/practica">Empezar práctica →</a></div>
+    </section>
+    <section><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4q5-1 9 2 4-3 9-2v14q-5-1-9 2-4-3-9-2z M12 6v14"/></svg>Material de estudio y tutoría</h2><p>Elige una materia para repasar con los materiales que habilitó tu docente.</p><a routerLink="/materias">Abrir mis materias →</a></section>
   </div>
-  <span class="shortcut-action">Ver mis actividades <span aria-hidden="true">→</span></span>
-</a>
-<section class="study-card" aria-labelledby="study-title">
-  <div>
-    <p class="eyebrow">CÁLCULO DIFERENCIAL · PRÁCTICA LIBRE</p>
-    <h2 id="study-title">Pon a prueba lo que sabes</h2>
-    <p>
-      Dos bloques de tres preguntas sobre fundamentos y reglas de derivación. Recibirás una
-      explicación después de cada respuesta.
-    </p>
-    <a class="primary" routerLink="/practica"
-      >Empezar práctica libre <span aria-hidden="true">↗</span></a
-    >
-  </div>
-  <aside>
-    <strong>Resultados</strong>
-    <p>Guarda el resultado al terminar para consultarlo en el historial.</p>
-    <a class="history-link" routerLink="/practica" fragment="history-title">Ver mi historial →</a>
+  <aside><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16 M7 15l4-4 3 1 5-6"/></svg>Tu progreso</h2>
+    @if (progressError()) { <p role="alert">No se pudo consultar tu progreso. <button (click)="loadProgress()">Reintentar</button></p> }
+    @else if (progress(); as history) {
+      @if (history.total) {
+        <div class="score">{{ history.best_score }}<small> / 3</small></div>
+        <p>Mejor resultado de práctica</p>
+        <p>{{ history.total }} {{ history.total === 1 ? 'intento guardado' : 'intentos guardados' }}</p>
+        @if (history.items[0]; as last) { <p>Última práctica · {{ last.created_at | date:'dd/MM/yyyy' }}</p> }
+      } @else { <p>Tu historial empieza con la primera práctica que guardes. Aquí verás tus intentos y tu mejor resultado.</p> }
+    } @else { <p role="status">Consultando resultados…</p> }
+    <a routerLink="/historial">Ver historial →</a>
   </aside>
-</section>
+</div>

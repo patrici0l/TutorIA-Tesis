@@ -7,7 +7,7 @@ const common: NavigationItem[] = [
   { path: '/inicio', label: 'Inicio', description: 'Tu espacio de trabajo' },
 ];
 const student: NavigationItem[] = [
-  { path: '/solicitar', label: 'Solicitar contenido', description: 'Explicaciones, ejemplos y ayuda con tus materiales' },
+  { path: '/materias', label: 'Mis materias', description: 'Explicaciones, ejemplos y ayuda con tus materiales' },
   {
     path: '/actividades',
     label: 'Actividades asignadas',
@@ -18,8 +18,11 @@ const student: NavigationItem[] = [
     label: 'Práctica libre',
     description: 'Repaso voluntario con historial personal',
   },
+  { path: '/historial', label: 'Historial', description: 'Resultados de práctica guardados' },
 ];
 const teacher: NavigationItem[] = [
+  { path: '/actividades', label: 'Asignar y revisar actividades', description: 'Entrega recursos y consulta las respuestas' },
+  { path: '/accesos', label: 'Acceso de estudiantes', description: 'Gestiona quién puede usar los materiales de cada asignatura' },
   {
     path: '/documentos',
     label: 'Mis documentos',

@@ -1,4 +1,5 @@
-@if (!assignment) {
+@if (historyOnly) { <h1>Historial de práctica</h1> }
+@if (!assignment && !historyOnly) {
   <a class="back-link" routerLink="/inicio">← Volver al inicio</a>
   <header class="page-heading">
     <p class="eyebrow">CÁLCULO DIFERENCIAL</p>
@@ -8,6 +9,7 @@
     </p>
   </header>
 }
+@if (!historyOnly) {
 <nav class="practice-tabs" aria-label="Práctica y resultados">
   <button
     type="button"
@@ -26,6 +28,7 @@
     Mi historial
   </button>
 </nav>
+}
 <div [hidden]="activeView() !== 'practice' || !!reviewing()">
   @if (!assignment) {
     <section class="panel" aria-labelledby="bank-title">
@@ -213,7 +216,7 @@
 >
   <div class="history-heading">
     <div>
-      <h2 id="history-title" tabindex="-1">Mi historial de práctica</h2>
+      <h2 id="history-title" tabindex="-1">{{ historyOnly ? 'Intentos guardados' : 'Mi historial de práctica' }}</h2>
       <p>Consulta tus intentos y vuelve a revisar las explicaciones.</p>
     </div>
     <button type="button" class="secondary" (click)="loadHistory()" [disabled]="historyLoading()">
@@ -269,6 +272,7 @@
       } @empty {
         <li>
           Todavía no tienes resultados guardados. Completa la práctica y guarda tu primer intento.
+            @if (historyOnly) { <a routerLink="/practica">Empezar una práctica →</a> }
         </li>
       }
     </ol>

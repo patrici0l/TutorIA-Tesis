@@ -4,10 +4,16 @@ import { authGuard } from './inicio/sesion.guard';
 import { practiceExitGuard } from './compartido/practica/salida-practica.service';
 
 export const routes: Routes = [
-  { path: 'solicitar', title: 'Solicitar contenido', canActivate: [authGuard],
+  { path: 'materias', title: 'Mis materias', data: { workspace: 'student' }, canActivate: [authGuard],
+    loadComponent: () => import('./estudiante/materias').then(m => m.CoursesComponent) },
+  { path: 'historial', title: 'Historial de práctica', data: { workspace: 'student' }, canActivate: [authGuard],
+    canDeactivate: [practiceExitGuard],
+    loadComponent: () => import('./estudiante/practica/practica').then(m => m.PracticeComponent) },
+  { path: 'solicitar', data: { workspace: 'student' }, title: 'Solicitar contenido', canActivate: [authGuard],
     loadComponent: () => import('./estudiante/solicitar').then(m => m.StudentContentComponent) },
-  { path: 'accesos', redirectTo: 'perfiles', pathMatch: 'full' },
-  { path: 'fuentes-externas', title: 'Fuentes externas', canActivate: [authGuard],
+  { path: 'accesos', title: 'Acceso de estudiantes', data: { workspace: 'teacher' }, canActivate: [authGuard],
+    loadComponent: () => import('./profesor/accesos').then(m => m.LearningAccessComponent) },
+  { path: 'fuentes-externas', data: { workspace: 'teacher' }, title: 'Fuentes externas', canActivate: [authGuard],
     loadComponent: () => import('./profesor/documentos/fuentes-externas').then(m => m.ExternalSourcesComponent) },
   {
     path: 'actividades',
@@ -17,7 +23,7 @@ export const routes: Routes = [
       import('./compartido/actividades/actividades').then((m) => m.AssignmentsComponent),
   },
   {
-    path: 'actividades/:id',
+    path: 'actividades/:id', data: { workspace: 'student' },
     title: 'Resolver actividad',
     canActivate: [authGuard],
     canDeactivate: [practiceExitGuard],
@@ -25,32 +31,32 @@ export const routes: Routes = [
       import('./estudiante/actividades/resolver').then((m) => m.AssignmentPracticeComponent),
   },
   {
-    path: 'practica',
+    path: 'practica', data: { workspace: 'student' },
     title: 'Práctica libre',
     canActivate: [authGuard],
     canDeactivate: [practiceExitGuard],
     loadComponent: () => import('./estudiante/practica/practica').then((m) => m.PracticeComponent),
   },
   {
-    path: 'metricas',
+    path: 'metricas', data: { workspace: 'teacher' },
     title: 'Uso de generación',
     canActivate: [authGuard],
     loadComponent: () => import('./profesor/metricas/metricas').then((m) => m.MetricsComponent),
   },
   {
-    path: 'perfiles',
+    path: 'perfiles', data: { workspace: 'teacher' },
     title: 'Simulación por clase',
     canActivate: [authGuard],
     loadComponent: () => import('./profesor/perfiles/simulacion').then((m) => m.ClassSimulationComponent),
   },
   {
-    path: 'recursos',
+    path: 'recursos', data: { workspace: 'teacher' },
     title: 'Recursos',
     canActivate: [authGuard],
     loadComponent: () => import('./profesor/recursos/preparar').then((m) => m.PreparationComponent),
   },
   {
-    path: 'busqueda',
+    path: 'busqueda', data: { workspace: 'teacher' },
     title: 'Búsqueda de fuentes',
     canActivate: [authGuard],
     loadComponent: () => import('./profesor/busqueda/busqueda').then((m) => m.SearchComponent),
@@ -62,7 +68,7 @@ export const routes: Routes = [
     loadComponent: () => import('./inicio/login').then((m) => m.LoginComponent),
   },
   {
-    path: 'documentos',
+    path: 'documentos', data: { workspace: 'teacher' },
     title: 'Documentos del curso',
     canActivate: [authGuard],
     loadComponent: () =>

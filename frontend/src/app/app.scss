@@ -277,7 +277,7 @@ main {
   }
 
   .account {
-    flex-shrink: 0;
+    max-width: 100%;
     margin-left: auto;
   }
 
@@ -286,7 +286,7 @@ main {
   }
 
   .account-details {
-    display: none;
+    max-width: min(52vw, 220px);
   }
 
   .avatar {
@@ -302,4 +302,16 @@ main {
   main {
     padding: 20px 16px 40px;
   }
+}
+
+.crumb {display:flex;align-items:center;gap:.6rem;font-size:.82rem;color:var(--muted);margin-bottom:1.2rem;}
+.crumb a {color:var(--blue-dark);}
+.workspace .site-header {background:white;backdrop-filter:none;box-shadow:none;border-top:0;}
+@media(min-width:960px) {
+  .workspace .masthead {padding-left:7rem;}
+  .workspace .brand .ups-logo {display:block;width:126px;}
+  .workspace .brand-divider {display:none;}
+}
+@media(max-width:959px) {
+  .workspace app-workspace-navigation {border-top:0;}
 }

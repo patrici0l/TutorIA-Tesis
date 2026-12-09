@@ -26,7 +26,7 @@
 </nav>
 <div class="assignment-layout with-form">
   <section [hidden]="activeView() !== 'assign'">
-    <form (ngSubmit)="create()" class="panel assignment-form">
+    <form (ngSubmit)="review()" class="panel assignment-form">
       <h2>Asignar una actividad</h2>
       <p class="help">Comparte material de estudio o asigna ejercicios autocorregidos.</p>
 
@@ -69,7 +69,7 @@
         }
       }
       <fieldset
-        [disabled]="saving() || loading() || changing() || resourceLoading() || !!resourceError()"
+        [disabled]="recipients().length > 0 || saving() || loading() || changing() || resourceLoading() || !!resourceError()"
       >
         <label
           >Contenido de la actividad
@@ -84,7 +84,7 @@
             [clearable]="false"
             [searchable]="true"
             [disabled]="
-              saving() || loading() || changing() || resourceLoading() || !!resourceError()
+              recipients().length > 0 || saving() || loading() || changing() || resourceLoading() || !!resourceError()
             "
             notFoundText="No hay contenido con ese nombre"
           >
@@ -104,6 +104,16 @@
             maxlength="120"
             placeholder="Ej. Repaso de reglas de derivación"
         /></label>
+        @if (groupAvailable()) {
+          <label>Paralelo de entrega
+            <select name="group" [(ngModel)]="group" (ngModelChange)="wholeGroup = false">
+              <option value="">Entrega individual por correo</option>
+              <option value="G3">G3</option><option value="G24">G24</option>
+            </select>
+          </label>
+          @if (group) { <label><input type="checkbox" name="wholeGroup" [(ngModel)]="wholeGroup"> Entregar a todo el paralelo</label> }
+        }
+        @if (!wholeGroup) {
         <label
           >Correo del estudiante
           <input
@@ -117,6 +127,7 @@
         <p id="student-email-help" class="help form-note">
           La cuenta debe haber iniciado sesión antes.
         </p>
+        }
         <label class="instructions-field"
           >Instrucciones (opcional)
           <textarea
@@ -126,8 +137,19 @@
             rows="2"
           ></textarea>
         </label>
-        <button type="submit">{{ saving() ? 'Asignando…' : 'Asignar actividad' }}</button>
+        <button type="submit">Revisar entrega</button>
       </fieldset>
+      @if (recipients().length) {
+        <section aria-labelledby="delivery-review">
+          <h3 id="delivery-review" tabindex="-1">Confirmar entrega</h3>
+          <p><strong>{{ title }}</strong> · {{ selectedResource() && version === 'resource-v1' ? (selectedResource()?.course || 'Asignatura sin registrar') : 'Cálculo Diferencial' }} · {{ group || 'Entrega individual' }}</p>
+          <p>{{ contentLabel }}</p>
+          <p>Destinatarios ({{ recipients().length }})</p>
+          <ul>@for (person of recipients(); track person.id) { <li>{{ person.name }} · {{ person.email }}</li> }</ul>
+          <button type="button" (click)="create()" [disabled]="saving()">Confirmar entrega</button>
+          <button type="button" class="secondary" (click)="recipients.set([])" [disabled]="saving()">Cancelar</button>
+        </section>
+      }
       @if (formError()) {
         <p id="assignment-form-error" tabindex="-1" class="message error" role="alert">
           {{ formError() }}

@@ -11,7 +11,7 @@ import { PreparationService } from '../recursos/recursos.service';
 import { HistoryDetail } from '../recursos/historial.model';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../inicio/sesion.service';
-import { AssignmentService } from '../../compartido/actividades/actividades.service';
+import { AssignmentService, DeliveryRecipient } from '../../compartido/actividades/actividades.service';
 import {
   Assignment,
   AssignmentStatus,
@@ -98,6 +98,10 @@ export class TeacherAssignmentsComponent implements OnInit {
     this.detailTab.set('overview');
     this.pendingChange.set(null);
   }
+  readonly recipients = signal<DeliveryRecipient[]>([]);
+  readonly groupAvailable = signal(false);
+  group = '';
+  wholeGroup = false;
   title = '';
   email = '';
   instructions = '';
@@ -106,6 +110,18 @@ export class TeacherAssignmentsComponent implements OnInit {
   ngOnInit() {
     this.load();
     const id = this.route.snapshot.queryParamMap.get('resource');
+    if (this.auth.mode() === 'mock') {
+      this.auth.configuration().pipe(takeUntilDestroyed(this.destroy)).subscribe({
+        next: config => this.groupAvailable.set(!!config.accounts),
+        error: () => this.groupAvailable.set(false),
+      });
+    }
+    const target = history.state?.deliveryTarget;
+    if (target && this.auth.user()?.id === target.owner && ['G3', 'G24'].includes(target.group)) {
+      this.group = target.group;
+      this.email = target.email ?? '';
+      this.wholeGroup = target.email === null;
+    }
     if (id && this.teacher()) {
       this.version = 'resource-v1';
       this.resourceLoading.set(true);
@@ -140,12 +156,33 @@ export class TeacherAssignmentsComponent implements OnInit {
     this.selectedId.set(null);
     this.listing.load(offset);
   }
+  get contentLabel() { return this.contentOptions().find(option => option.value === this.version)?.label; }
+  get selection() {
+    return { group: this.group || null, email: this.wholeGroup ? null : this.email.trim().toLowerCase() };
+  }
+  review() {
+    if (this.recipients().length || this.saving() || !this.teacher() || !this.title.trim() || (!this.wholeGroup && !this.email.trim())) return;
+    this.saving.set(true);
+    this.formError.set('');
+    this.success.set('');
+    this.service.recipients(this.selection).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: people => {
+        this.recipients.set(people);
+        this.saving.set(false);
+        this.attention.reveal('delivery-review');
+      },
+      error: error => {
+        this.saving.set(false);
+        this.formError.set(error.error?.detail ?? 'No se pudieron verificar los destinatarios.');
+      },
+    });
+  }
   create() {
-    if (!this.teacher() || this.saving() || this.changing() || this.loading()) return;
+    if (!this.recipients().length || !this.teacher() || this.saving() || this.changing() || this.loading()) return;
     if (this.resourceLoading() || (this.version === 'resource-v1' && !this.selectedResource()))
       return;
     const data = {
-      student_email: this.email.trim().toLowerCase(),
+      student_email: this.recipients()[0].email,
       title: this.title.trim(),
       instructions: this.instructions.trim(),
       version: this.version,
@@ -167,19 +204,21 @@ export class TeacherAssignmentsComponent implements OnInit {
     this.formError.set('');
     this.success.set('');
     this.service
-      .create(this.submission)
+      .deliver(this.submission, this.selection, this.recipients())
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
-        next: () => {
+        next: ({ count }) => {
+          this.recipients.set([]);
           this.saving.set(false);
           this.submission = null;
           this.title = '';
           this.instructions = '';
-          this.success.set('Actividad asignada. El estudiante ya puede verla.');
+          this.success.set(`Actividad asignada a ${count} ${count === 1 ? 'estudiante' : 'estudiantes'}.`);
           this.attention.reveal('assignment-success');
           this.load();
         },
         error: (error) => {
+          if ([403, 409, 422].includes(error.status)) this.recipients.set([]);
           this.saving.set(false);
           this.formError.set(
             typeof error.error?.detail === 'string'

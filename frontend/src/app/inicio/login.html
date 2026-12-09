@@ -1,19 +1,15 @@
 <section class="auth-layout fade-in" [class.account-access]="accounts()">
   <!-- Encabezado Editorial de Acceso -->
-  <div class="auth-heading">
-    <h1 class="font-serif page-title">{{ accounts() ? 'Tu espacio en TutorIA' : 'Ingreso a la plataforma' }}</h1>
-    @if (accounts()) {
-      <p class="lead-text">Tu cuenta reúne las herramientas que corresponden a tu perfil.</p>
-      <dl class="role-guide">
-        <div><dt>Estudiantes</dt><dd>Consulta tus actividades, practica y revisa tus resultados.</dd></div>
-        <div><dt>Docentes</dt><dd>Organiza materiales, prepara recursos y asigna actividades.</dd></div>
-      </dl>
-    } @else if (loginMode() === 'cas') {
-      <p class="lead-text">
-        Accede con tu cuenta institucional de la Universidad Politécnica Salesiana.
-      </p>
-    }
-  </div>
+  @if (!accounts()) {
+    <div class="auth-heading">
+      <h1 class="font-serif page-title">Ingreso a la plataforma</h1>
+      @if (loginMode() === 'cas') {
+        <p class="lead-text">
+          Accede con tu cuenta institucional de la Universidad Politécnica Salesiana.
+        </p>
+      }
+    </div>
+  }
 
   <!-- Alertas de Estado y Errores -->
   @if (denied) {
@@ -50,27 +46,54 @@
   } @else if (loginMode()) {
     @if (accounts()) {
       <form class="profile-card credential-form" (submit)="$event.preventDefault(); signIn(email.value, password.value)">
-        <header><h2>Iniciar sesión</h2><p>Utiliza el correo y la contraseña asignados a tu cuenta.</p></header>
+        <header class="form-header">
+          <span class="form-eyebrow">TutorIA · UPS</span>
+          <h1 class="font-serif form-title">Iniciar sesión</h1>
+          <p>Ingresa con el correo y la contraseña que recibiste para el piloto. El panel se abrirá según tu rol.</p>
+        </header>
         <div class="credential-field">
           <label for="access-email">Correo de acceso</label>
-          <input #email id="access-email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+          <input #email id="access-email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="usuario@ups.edu.ec" required>
         </div>
         <div class="credential-field">
           <label for="access-password">Contraseña</label>
-        <div class="password-field">
-          <input #password id="access-password" [type]="visible() ? 'text' : 'password'" autocomplete="current-password" required>
-          <button type="button" (click)="visible.set(!visible())" aria-controls="access-password"
-            [attr.aria-label]="visible() ? 'Ocultar contraseña' : 'Mostrar contraseña'">{{ visible() ? 'Ocultar' : 'Mostrar' }}</button>
+          <div class="password-field">
+            <input #password id="access-password" [type]="visible() ? 'text' : 'password'" autocomplete="current-password" placeholder="Ingresa tu contraseña" required>
+            <button type="button" class="password-toggle" (click)="visible.set(!visible())" aria-controls="access-password"
+              [attr.aria-label]="visible() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+              <span class="material-symbols-outlined" aria-hidden="true">{{ visible() ? 'visibility_off' : 'visibility' }}</span>
+              <span class="toggle-label">{{ visible() ? 'Ocultar' : 'Mostrar' }}</span>
+            </button>
+          </div>
         </div>
-        </div>
-        @if (message()) { <p class="credential-error" role="alert">{{ message() }}</p> }
-        <button class="login-button primary" type="submit" [disabled]="submitting()">{{ submitting() ? "Verificando cuenta…" : "Iniciar sesión" }}</button>
-        <details><summary>Ayuda para ingresar</summary>
-          <p>Usa el correo que recibiste junto con tu contraseña. Si perdiste los datos de acceso, solicítalos a quien te entregó la cuenta.</p>
+        @if (message()) {
+          <div class="credential-error fade-in" role="alert">
+            <span class="material-symbols-outlined alert-icon" aria-hidden="true">error</span>
+            <span>{{ message() }}</span>
+          </div>
+        }
+        <button class="login-button primary interactive-button" type="submit" [disabled]="submitting()">
+          @if (submitting()) {
+            <span class="button-spinner" aria-hidden="true"></span>
+            <span>Verificando cuenta…</span>
+          } @else {
+            <span>Iniciar sesión</span>
+            <span class="arrow-symbol" aria-hidden="true">→</span>
+          }
+        </button>
+        <details class="access-help">
+          <summary>
+            <span class="material-symbols-outlined help-icon" aria-hidden="true">help</span>
+            <span>Ayuda para ingresar</span>
+            <span class="material-symbols-outlined chevron-icon" aria-hidden="true">expand_more</span>
+          </summary>
+          <div class="help-body">
+            <p>Usa el correo que recibiste junto con tu contraseña. Si perdiste los datos de acceso, solicítalos a quien te entregó la cuenta.</p>
+          </div>
         </details>
       </form>
     } @else if (loginMode() === 'mock') {
-      <!-- Cuadrícula de Perfiles Académicos -->
+      <p class="lead-text">Elige un perfil de demostración. Quienes entren con el mismo perfil compartirán sus actividades e historial.</p>
       <div class="profile-grid">
 
 
@@ -187,3 +210,6 @@
     }
   }
 </section>
+@if (accounts()) {
+  <p class="auth-footnote">Universidad Politécnica Salesiana · Recursos educativos</p>
+}

@@ -21,7 +21,7 @@ class AssignmentRepository:
             )
         )
 
-    def create(self, teacher, student, submission):
+    def create(self, teacher, student, submission, *, commit=True):
         values = submission.model_dump(exclude={"student_email"})
         self.db.execute(
             insert(PracticeAssignment)
@@ -29,7 +29,8 @@ class AssignmentRepository:
             .on_conflict_do_nothing(index_elements=["id"])
         )
         row = self.db.get(PracticeAssignment, submission.id)
-        self.db.commit()
+        if commit:
+            self.db.commit()
         return row
 
     def resource(self, teacher, identifier):
@@ -110,10 +111,18 @@ class AssignmentRepository:
             result.update(resource=resource.resource, sources=resource.sources_snapshot)
         return result
 
-    def page(self, user, offset, limit):
+    def page(self, user, offset, limit, pending=False):
+        filters = []
+        if pending:
+            filters = [
+                PracticeAssignment.status == "open", PracticeAssignment.resource_id.is_(None),
+                ~select(PracticeAttempt.id).where(
+                    PracticeAttempt.assignment_id == PracticeAssignment.id
+                ).exists(),
+            ]
         rows = (
             self.db.execute(
-                self.query(user)
+                self.query(user).where(*filters)
                 .order_by(PracticeAssignment.created_at.desc(), PracticeAssignment.id.desc())
                 .offset(offset)
                 .limit(limit)
@@ -122,6 +131,6 @@ class AssignmentRepository:
             .all()
         )
         total = self.db.scalar(
-            select(func.count()).select_from(PracticeAssignment).where(self.scope(user))
+            select(func.count()).select_from(PracticeAssignment).where(self.scope(user), *filters)
         )
         return rows, total

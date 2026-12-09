@@ -60,6 +60,7 @@ export class PreparationComponent implements OnInit {
   readonly coursesError = signal('');
   readonly inputStep = signal<'course' | 'details'>('course');
   scope: SourceScope = 'teacher_wikipedia';
+  readonly deliveryTarget = history.state?.deliveryTarget;
   readonly simulationRecipient = history.state?.simulationRecipient;
   classScenario?: ClassScenario;
   private openScenarioOnLoad = false;
@@ -79,6 +80,8 @@ export class PreparationComponent implements OnInit {
     }
     if (this.canPrepare()) {
       this.loadCourses();
+      const profileId = params.get('profile_id');
+      if (profileId && !this.classScenario) this.loadLinkedProfile(profileId);
     }
   }
   loadCourses() {
@@ -434,6 +437,8 @@ export class PreparationComponent implements OnInit {
       resource_type: this.resourceType,
       difficulty: this.difficulty,
     };
+    const profile = this.selectedProfile();
+    if (profile && !this.classScenario) request.profile_id = profile.id;
     if (this.resourceType === 'QUIZ') request.question_count = this.questionCount;
     if (this.resourceType === 'FEEDBACK') request.student_answer = this.studentAnswer.trim();
     this.error.set('');

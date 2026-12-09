@@ -8,7 +8,7 @@ class AssignmentService:
     def __init__(self, repository):
         self.repository = repository
 
-    def create(self, user, submission):
+    def create(self, user, submission, *, commit=True):
         if user.rol not in ("teacher", "admin"):
             raise HTTPException(403, "Solo un docente puede asignar actividades.")
         if submission.resource_id is not None:
@@ -22,7 +22,7 @@ class AssignmentService:
                 "No hay una cuenta de estudiante activa con ese correo. "
                 "Debe iniciar sesión antes de recibir actividades.",
             )
-        row = self.repository.create(user.id, student.id, submission)
+        row = self.repository.create(user.id, student.id, submission, commit=commit)
         if (
             row.teacher_id != user.id
             or row.student_id != student.id
@@ -57,6 +57,6 @@ class AssignmentService:
         self.repository.change_status(row, change.status)
         return self.detail(user, identifier)
 
-    def page(self, user, offset, limit):
-        rows, total = self.repository.page(user, offset, limit)
+    def page(self, user, offset, limit, pending=False):
+        rows, total = self.repository.page(user, offset, limit, pending=pending)
         return AssignmentPage(items=rows, total=total, offset=offset, limit=limit)

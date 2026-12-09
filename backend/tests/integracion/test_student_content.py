@@ -83,6 +83,13 @@ def test_student_complete_flow_and_privacy(claim_database, monkeypatch, kind):
         assert client.get(base + "/access").status_code == 403
         assert client.get("/api/v1/documents").status_code == 403
         assert client.get(base + "/courses").json()[0]["id"] == access_id
+        listed = client.get(f"{base}/courses/{access_id}/sources")
+        assert listed.status_code == 200
+        assert listed.json() == [{
+            "id": str(found.results[0].document_id),
+            "title": found.results[0].document_title, "version_number": 1,
+        }]
+        assert client.get(f"{base}/courses/{uuid4()}/sources").status_code == 403
         body = request(kind).model_dump(exclude_none=True)
         body.pop("course", None)
         body["access_id"] = access_id

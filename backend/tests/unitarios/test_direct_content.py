@@ -38,7 +38,7 @@ def test_direct_preparation_and_validation_without_retrieval(kind, difficulty):
     assert set(payload) == {"mode", "request", "output_schema"}
     assert payload["mode"] == prepared.mode == "direct"
     assert payload["request"] == asked.model_dump(mode="json", exclude_none=True)
-    assert prepared.prompt_version == "educational-direct-v2"
+    assert prepared.prompt_version == "educational-direct-v3"
     assert not hasattr(prepared, "sources_json")
     assert payload["output_schema"]["additionalProperties"] is False
     assert (

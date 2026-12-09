@@ -29,6 +29,8 @@ from app.modulos.contenidos.servicios.preparation_service import PreparationServ
 from app.modulos.contenidos.servicios.prepare_content_service import PrepareContentService
 from app.modulos.documentos.models import Document
 from app.modulos.rag.prompts.educational_prompt import EducationalPromptBuilder
+from app.modulos.rag.models import DocumentChunk
+from app.modulos.rag.repositorios.search_repository import SearchRepository
 from app.modulos.rag.router import get_search_service
 from app.modulos.rag.servicios.search_service import SearchService
 from app.modulos.usuarios.models import User
@@ -165,6 +167,18 @@ def courses(user: Student, db: DB):
         .limit(500)
     )
     return [dict(id=a.id, course=a.course, teacher=f"{t.nombre} {t.apellido}") for a, t in rows]
+
+
+@router.get("/courses/{identifier}/sources")
+def course_sources(identifier: UUID, user: Student, db: DB):
+    access = access_for(db, identifier, user.id)
+    query = (
+        select(Document.id, Document.title, Document.version_number)
+        .select_from(DocumentChunk).join(Document)
+        .where(*SearchRepository.eligibility(access.teacher_id, access.course))
+        .distinct().order_by(Document.title, Document.id)
+    )
+    return db.execute(query).mappings().all()
 
 
 class StudentPreparer(PrepareContentService):

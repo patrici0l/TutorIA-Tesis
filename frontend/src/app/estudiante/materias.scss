@@ -1,0 +1,9 @@
+:host {display:block;max-width:60rem;}
+h1,h2,h3 {font-family:var(--font-sans);letter-spacing:-.035em;color:var(--navy);}
+label {display:block;font-weight:600;margin-bottom:.5rem;}
+select {font:inherit;max-width:100%;padding:.65rem;border:1px solid var(--border);border-radius:6px;background:white;}
+header {margin:2rem 0 1rem;} header h2 {margin:0;} header h2::first-letter {text-transform:uppercase;}
+nav {display:flex;overflow-x:auto;border-bottom:1px solid var(--border);}
+nav button {font:inherit;white-space:nowrap;padding:.75rem .85rem;background:transparent;border:0;border-bottom:2px solid transparent;cursor:pointer;color:var(--muted);}
+nav button[aria-pressed=true] {border-bottom-color:var(--gold);color:var(--navy);font-weight:650;}
+section {padding:.8rem 0;} p {color:var(--muted);line-height:1.65;} a {color:var(--blue-dark);font-weight:600;}

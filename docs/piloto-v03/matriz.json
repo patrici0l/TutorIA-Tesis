@@ -1,0 +1,663 @@
+{
+  "protocol": "piloto-contexto-fijo-v1",
+  "status": "prepared",
+  "repetitions": 1,
+  "case_sha256": "f4e0f52f71d24a92ebf03c49fc7a90d065fa201742f12d409971fe8f99298b66",
+  "review_dimensions": [
+    "fidelity_to_sources",
+    "objective_scope",
+    "mathematical_correctness",
+    "difficulty_and_support",
+    "clarity"
+  ],
+  "runs": [
+    {
+      "case": "PE-EXERCISE-teacher_wikipedia",
+      "provider": "claude",
+      "prompt_sha256": "903e4c907443bc90c92705077f72bea80dc57df3a0b21dd93978da3c55c52496",
+      "review_id": "P001"
+    },
+    {
+      "case": "PE-HINT-teacher_wikipedia",
+      "provider": "openai",
+      "prompt_sha256": "df992c2b629cd04fad832faf64e41d972716ac0396a5ea793eea4cbdb19e2c31",
+      "review_id": "P002"
+    },
+    {
+      "case": "PE-EXAMPLE-direct",
+      "provider": "claude",
+      "prompt_sha256": "111458b52a505815ec46cdaabe153c93b6f83fcb322755d48d4d0d228745a3f8",
+      "review_id": "P003"
+    },
+    {
+      "case": "CD-EXAMPLE-teacher_wikipedia",
+      "provider": "gemini",
+      "prompt_sha256": "49aa05950d15236e6917cdd69d665e8dd932d4c8b8569cc116e84cb1b83f786f",
+      "review_id": "P004"
+    },
+    {
+      "case": "CD-HINT-teacher_wikipedia",
+      "provider": "openai",
+      "prompt_sha256": "85ec9fdd8d9106508d4d72bbad067708c8638896df8c4d3e01f5f1e319c27cfd",
+      "review_id": "P005"
+    },
+    {
+      "case": "CD-HINT-teacher",
+      "provider": "openai",
+      "prompt_sha256": "1dd6707f330e604d09f5e44f9404279996cde2d94b12974acecd18576ab9c859",
+      "review_id": "P006"
+    },
+    {
+      "case": "PE-EXPLANATION-teacher",
+      "provider": "claude",
+      "prompt_sha256": "4d77031111a7d1d44834f1dca12b52ee8d0a76d358ec833a0bf4dfa85a3bc649",
+      "review_id": "P007"
+    },
+    {
+      "case": "CD-EXAMPLE-teacher",
+      "provider": "openai",
+      "prompt_sha256": "b7ed2de84aa1563ad5351f46dcae054cda5603edeeada4b05231601c90dbc5f0",
+      "review_id": "P008"
+    },
+    {
+      "case": "CD-EXPLANATION-teacher",
+      "provider": "gemini",
+      "prompt_sha256": "101862117b1bdb7717929797ef115f8e0e3a93e297957a1bfd4c91dcc35b42f4",
+      "review_id": "P009"
+    },
+    {
+      "case": "PE-QUIZ-teacher",
+      "provider": "claude",
+      "prompt_sha256": "9c339a0b650ea0e83d515f0e50fe7cbff06edea823ba942db3f6976c4a516eab",
+      "review_id": "P010"
+    },
+    {
+      "case": "PE-EXPLANATION-direct",
+      "provider": "openai",
+      "prompt_sha256": "82a091efe1ac1fb9987a45737f1ab28f0fd4b32549730ddd541ecc136c61e41a",
+      "review_id": "P011"
+    },
+    {
+      "case": "CD-HINT-direct",
+      "provider": "gemini",
+      "prompt_sha256": "3e625bac2b082276d93095585a77fb7aee14427bce8750dc1bbfe51b9c41e873",
+      "review_id": "P012"
+    },
+    {
+      "case": "CD-EXERCISE-teacher_wikipedia",
+      "provider": "claude",
+      "prompt_sha256": "d9a9a4d199d57a8f718d611e027bc1611dde7b057ce45e7f6f88ef5300e26769",
+      "review_id": "P013"
+    },
+    {
+      "case": "PE-EXERCISE-teacher_wikipedia",
+      "provider": "openai",
+      "prompt_sha256": "903e4c907443bc90c92705077f72bea80dc57df3a0b21dd93978da3c55c52496",
+      "review_id": "P014"
+    },
+    {
+      "case": "CD-FEEDBACK-teacher",
+      "provider": "claude",
+      "prompt_sha256": "7ccac712a0c689f47bac70566997766c95b31a03011c27c205728955efcfd465",
+      "review_id": "P015"
+    },
+    {
+      "case": "CD-QUIZ-teacher",
+      "provider": "openai",
+      "prompt_sha256": "0de8cc52e2911f4cdf89ae6cb0f5c9277476bf8a47abc18bb7cea172f058954e",
+      "review_id": "P016"
+    },
+    {
+      "case": "PE-QUIZ-teacher",
+      "provider": "gemini",
+      "prompt_sha256": "9c339a0b650ea0e83d515f0e50fe7cbff06edea823ba942db3f6976c4a516eab",
+      "review_id": "P017"
+    },
+    {
+      "case": "PE-EXERCISE-teacher",
+      "provider": "claude",
+      "prompt_sha256": "416919413e425f89ddd92adb998c0ab40e6b913a4841ba5bffe4a6551033e3a5",
+      "review_id": "P018"
+    },
+    {
+      "case": "PE-EXAMPLE-teacher_wikipedia",
+      "provider": "openai",
+      "prompt_sha256": "108234ecdfb40c956f5aca150bfc30d75de37bb980fcb1055c51d8822055caa2",
+      "review_id": "P019"
+    },
+    {
+      "case": "CD-QUIZ-teacher_wikipedia",
+      "provider": "openai",
+      "prompt_sha256": "baa29d132ffad1dcd195477742770748a02799ce239bbd7162015bf56784ed73",
+      "review_id": "P020"
+    },
+    {
+      "case": "CD-QUIZ-teacher",
+      "provider": "claude",
+      "prompt_sha256": "0de8cc52e2911f4cdf89ae6cb0f5c9277476bf8a47abc18bb7cea172f058954e",
+      "review_id": "P021"
+    },
+    {
+      "case": "CD-EXERCISE-direct",
+      "provider": "gemini",
+      "prompt_sha256": "b6bfd019b99fbf656cf3899712b304b27e8a156ca7817cc18752ba13f125df8f",
+      "review_id": "P022"
+    },
+    {
+      "case": "PE-EXPLANATION-teacher",
+      "provider": "openai",
+      "prompt_sha256": "4d77031111a7d1d44834f1dca12b52ee8d0a76d358ec833a0bf4dfa85a3bc649",
+      "review_id": "P023"
+    },
+    {
+      "case": "CD-EXERCISE-direct",
+      "provider": "claude",
+      "prompt_sha256": "b6bfd019b99fbf656cf3899712b304b27e8a156ca7817cc18752ba13f125df8f",
+      "review_id": "P024"
+    },
+    {
+      "case": "CD-EXERCISE-teacher",
+      "provider": "claude",
+      "prompt_sha256": "cfe15357fdb1d2055a88918e7482f3119fa06253edc2782a74869de2897c8c6d",
+      "review_id": "P025"
+    },
+    {
+      "case": "CD-EXPLANATION-direct",
+      "provider": "claude",
+      "prompt_sha256": "4c173adbf6ddfbb69ff26b20c39b4fe3f624bd6ed3c18a31787f6b34f8644f9c",
+      "review_id": "P026"
+    },
+    {
+      "case": "CD-FEEDBACK-teacher_wikipedia",
+      "provider": "gemini",
+      "prompt_sha256": "6f76c4107d3605e30ba4df7b2a6c1520dd04e774ecf45e4bbd0fe8b6628bd65b",
+      "review_id": "P027"
+    },
+    {
+      "case": "PE-HINT-teacher_wikipedia",
+      "provider": "claude",
+      "prompt_sha256": "df992c2b629cd04fad832faf64e41d972716ac0396a5ea793eea4cbdb19e2c31",
+      "review_id": "P028"
+    },
+    {
+      "case": "PE-EXPLANATION-teacher",
+      "provider": "gemini",
+      "prompt_sha256": "4d77031111a7d1d44834f1dca12b52ee8d0a76d358ec833a0bf4dfa85a3bc649",
+      "review_id": "P029"
+    },
+    {
+      "case": "CD-EXAMPLE-direct",
+      "provider": "openai",
+      "prompt_sha256": "2e638991326377f97a2530b996f047122f092595897f040f417d07b93da4c070",
+      "review_id": "P030"
+    },
+    {
+      "case": "PE-QUIZ-teacher",
+      "provider": "openai",
+      "prompt_sha256": "9c339a0b650ea0e83d515f0e50fe7cbff06edea823ba942db3f6976c4a516eab",
+      "review_id": "P031"
+    },
+    {
+      "case": "PE-FEEDBACK-teacher",
+      "provider": "openai",
+      "prompt_sha256": "dbcd8255c68c13e9a54ff2ccdf674ac5556576b7e15a4fe1bcb54e5848963fce",
+      "review_id": "P032"
+    },
+    {
+      "case": "CD-QUIZ-teacher_wikipedia",
+      "provider": "gemini",
+      "prompt_sha256": "baa29d132ffad1dcd195477742770748a02799ce239bbd7162015bf56784ed73",
+      "review_id": "P033"
+    },
+    {
+      "case": "CD-EXPLANATION-teacher_wikipedia",
+      "provider": "openai",
+      "prompt_sha256": "16732e97da336e4f0bfdd72b837b61a818a8d810fb39935de11ce80e9b2df468",
+      "review_id": "P034"
+    },
+    {
+      "case": "PE-EXERCISE-direct",
+      "provider": "claude",
+      "prompt_sha256": "7ab410cc2f1380517ff45d11676c8421cb3280087a099bb292f13a401023479b",
+      "review_id": "P035"
+    },
+    {
+      "case": "CD-EXAMPLE-direct",
+      "provider": "claude",
+      "prompt_sha256": "2e638991326377f97a2530b996f047122f092595897f040f417d07b93da4c070",
+      "review_id": "P036"
+    },
+    {
+      "case": "PE-QUIZ-teacher_wikipedia",
+      "provider": "claude",
+      "prompt_sha256": "a53fdf6f2857a46ff70b48e8ab29c1373b35bf1a8ffca0c6822ba92fda55fb4a",
+      "review_id": "P037"
+    },
+    {
+      "case": "CD-HINT-teacher",
+      "provider": "claude",
+      "prompt_sha256": "1dd6707f330e604d09f5e44f9404279996cde2d94b12974acecd18576ab9c859",
+      "review_id": "P038"
+    },
+    {
+      "case": "PE-EXPLANATION-teacher_wikipedia",
+      "provider": "openai",
+      "prompt_sha256": "a0369e93de69840c93e49f8ca2654c29c71556a6d1de04a9e269c268f9f37c0b",
+      "review_id": "P039"
+    },
+    {
+      "case": "PE-EXAMPLE-teacher",
+      "provider": "gemini",
+      "prompt_sha256": "9b63fc723b38698b3b612fca518733cd64a8d1809abe89d4c89137ee9f76de32",
+      "review_id": "P040"
+    },
+    {
+      "case": "CD-EXPLANATION-direct",
+      "provider": "gemini",
+      "prompt_sha256": "4c173adbf6ddfbb69ff26b20c39b4fe3f624bd6ed3c18a31787f6b34f8644f9c",
+      "review_id": "P041"
+    },
+    {
+      "case": "PE-EXAMPLE-teacher",
+      "provider": "openai",
+      "prompt_sha256": "9b63fc723b38698b3b612fca518733cd64a8d1809abe89d4c89137ee9f76de32",
+      "review_id": "P042"
+    },
+    {
+      "case": "CD-FEEDBACK-direct",
+      "provider": "openai",
+      "prompt_sha256": "a7527ef3d8deda09232d624f74ba80e3a5171f62843d61880aabe822af0cc5af",
+      "review_id": "P043"
+    },
+    {
+      "case": "PE-QUIZ-teacher_wikipedia",
+      "provider": "openai",
+      "prompt_sha256": "a53fdf6f2857a46ff70b48e8ab29c1373b35bf1a8ffca0c6822ba92fda55fb4a",
+      "review_id": "P044"
+    },
+    {
+      "case": "PE-HINT-direct",
+      "provider": "openai",
+      "prompt_sha256": "a04280db679095796d12584048264378b7b72c11b9e57cb4a0100b8255d170d4",
+      "review_id": "P045"
+    },
+    {
+      "case": "PE-FEEDBACK-teacher",
+      "provider": "gemini",
+      "prompt_sha256": "dbcd8255c68c13e9a54ff2ccdf674ac5556576b7e15a4fe1bcb54e5848963fce",
+      "review_id": "P046"
+    },
+    {
+      "case": "PE-QUIZ-direct",
+      "provider": "gemini",
+      "prompt_sha256": "acc0af6cefce1fb66845fb8201077ba9b767de29957335c62923ce945561b8cd",
+      "review_id": "P047"
+    },
+    {
+      "case": "CD-QUIZ-direct",
+      "provider": "claude",
+      "prompt_sha256": "8ae52335a2a9ba52f73ada4dfb7c27a76ced20d38aee078127a5a7fd2f86f399",
+      "review_id": "P048"
+    },
+    {
+      "case": "PE-HINT-teacher_wikipedia",
+      "provider": "gemini",
+      "prompt_sha256": "df992c2b629cd04fad832faf64e41d972716ac0396a5ea793eea4cbdb19e2c31",
+      "review_id": "P049"
+    },
+    {
+      "case": "CD-EXERCISE-teacher_wikipedia",
+      "provider": "gemini",
+      "prompt_sha256": "d9a9a4d199d57a8f718d611e027bc1611dde7b057ce45e7f6f88ef5300e26769",
+      "review_id": "P050"
+    },
+    {
+      "case": "PE-FEEDBACK-teacher_wikipedia",
+      "provider": "openai",
+      "prompt_sha256": "0fc22f96f4c42beba6a4c12861f72e959b0ecfb43355e95cd4b553cdda961633",
+      "review_id": "P051"
+    },
+    {
+      "case": "PE-EXPLANATION-teacher_wikipedia",
+      "provider": "claude",
+      "prompt_sha256": "a0369e93de69840c93e49f8ca2654c29c71556a6d1de04a9e269c268f9f37c0b",
+      "review_id": "P052"
+    },
+    {
+      "case": "CD-FEEDBACK-teacher_wikipedia",
+      "provider": "claude",
+      "prompt_sha256": "6f76c4107d3605e30ba4df7b2a6c1520dd04e774ecf45e4bbd0fe8b6628bd65b",
+      "review_id": "P053"
+    },
+    {
+      "case": "PE-QUIZ-teacher_wikipedia",
+      "provider": "gemini",
+      "prompt_sha256": "a53fdf6f2857a46ff70b48e8ab29c1373b35bf1a8ffca0c6822ba92fda55fb4a",
+      "review_id": "P054"
+    },
+    {
+      "case": "CD-FEEDBACK-direct",
+      "provider": "gemini",
+      "prompt_sha256": "a7527ef3d8deda09232d624f74ba80e3a5171f62843d61880aabe822af0cc5af",
+      "review_id": "P055"
+    },
+    {
+      "case": "PE-EXERCISE-teacher",
+      "provider": "openai",
+      "prompt_sha256": "416919413e425f89ddd92adb998c0ab40e6b913a4841ba5bffe4a6551033e3a5",
+      "review_id": "P056"
+    },
+    {
+      "case": "CD-EXPLANATION-teacher_wikipedia",
+      "provider": "gemini",
+      "prompt_sha256": "16732e97da336e4f0bfdd72b837b61a818a8d810fb39935de11ce80e9b2df468",
+      "review_id": "P057"
+    },
+    {
+      "case": "CD-EXPLANATION-teacher",
+      "provider": "claude",
+      "prompt_sha256": "101862117b1bdb7717929797ef115f8e0e3a93e297957a1bfd4c91dcc35b42f4",
+      "review_id": "P058"
+    },
+    {
+      "case": "PE-EXERCISE-teacher",
+      "provider": "gemini",
+      "prompt_sha256": "416919413e425f89ddd92adb998c0ab40e6b913a4841ba5bffe4a6551033e3a5",
+      "review_id": "P059"
+    },
+    {
+      "case": "PE-FEEDBACK-teacher_wikipedia",
+      "provider": "claude",
+      "prompt_sha256": "0fc22f96f4c42beba6a4c12861f72e959b0ecfb43355e95cd4b553cdda961633",
+      "review_id": "P060"
+    },
+    {
+      "case": "CD-QUIZ-direct",
+      "provider": "gemini",
+      "prompt_sha256": "8ae52335a2a9ba52f73ada4dfb7c27a76ced20d38aee078127a5a7fd2f86f399",
+      "review_id": "P061"
+    },
+    {
+      "case": "CD-EXAMPLE-teacher",
+      "provider": "gemini",
+      "prompt_sha256": "b7ed2de84aa1563ad5351f46dcae054cda5603edeeada4b05231601c90dbc5f0",
+      "review_id": "P062"
+    },
+    {
+      "case": "PE-QUIZ-direct",
+      "provider": "openai",
+      "prompt_sha256": "acc0af6cefce1fb66845fb8201077ba9b767de29957335c62923ce945561b8cd",
+      "review_id": "P063"
+    },
+    {
+      "case": "PE-FEEDBACK-direct",
+      "provider": "claude",
+      "prompt_sha256": "22da051d57fe8c3b26f83e7f3ff32fbe0c00cd571589514c706402552cb59780",
+      "review_id": "P064"
+    },
+    {
+      "case": "PE-EXERCISE-direct",
+      "provider": "openai",
+      "prompt_sha256": "7ab410cc2f1380517ff45d11676c8421cb3280087a099bb292f13a401023479b",
+      "review_id": "P065"
+    },
+    {
+      "case": "CD-QUIZ-teacher_wikipedia",
+      "provider": "claude",
+      "prompt_sha256": "baa29d132ffad1dcd195477742770748a02799ce239bbd7162015bf56784ed73",
+      "review_id": "P066"
+    },
+    {
+      "case": "CD-EXERCISE-teacher_wikipedia",
+      "provider": "openai",
+      "prompt_sha256": "d9a9a4d199d57a8f718d611e027bc1611dde7b057ce45e7f6f88ef5300e26769",
+      "review_id": "P067"
+    },
+    {
+      "case": "CD-HINT-teacher_wikipedia",
+      "provider": "claude",
+      "prompt_sha256": "85ec9fdd8d9106508d4d72bbad067708c8638896df8c4d3e01f5f1e319c27cfd",
+      "review_id": "P068"
+    },
+    {
+      "case": "CD-EXERCISE-teacher",
+      "provider": "openai",
+      "prompt_sha256": "cfe15357fdb1d2055a88918e7482f3119fa06253edc2782a74869de2897c8c6d",
+      "review_id": "P069"
+    },
+    {
+      "case": "PE-HINT-teacher",
+      "provider": "claude",
+      "prompt_sha256": "55c755f822ae4449502c6534e28fbd7c6949dcff1b04eefd9f3ccf707f9cbae5",
+      "review_id": "P070"
+    },
+    {
+      "case": "CD-FEEDBACK-teacher",
+      "provider": "gemini",
+      "prompt_sha256": "7ccac712a0c689f47bac70566997766c95b31a03011c27c205728955efcfd465",
+      "review_id": "P071"
+    },
+    {
+      "case": "CD-EXAMPLE-teacher_wikipedia",
+      "provider": "claude",
+      "prompt_sha256": "49aa05950d15236e6917cdd69d665e8dd932d4c8b8569cc116e84cb1b83f786f",
+      "review_id": "P072"
+    },
+    {
+      "case": "PE-EXERCISE-direct",
+      "provider": "gemini",
+      "prompt_sha256": "7ab410cc2f1380517ff45d11676c8421cb3280087a099bb292f13a401023479b",
+      "review_id": "P073"
+    },
+    {
+      "case": "PE-FEEDBACK-direct",
+      "provider": "gemini",
+      "prompt_sha256": "22da051d57fe8c3b26f83e7f3ff32fbe0c00cd571589514c706402552cb59780",
+      "review_id": "P074"
+    },
+    {
+      "case": "CD-FEEDBACK-teacher",
+      "provider": "openai",
+      "prompt_sha256": "7ccac712a0c689f47bac70566997766c95b31a03011c27c205728955efcfd465",
+      "review_id": "P075"
+    },
+    {
+      "case": "CD-EXAMPLE-teacher",
+      "provider": "claude",
+      "prompt_sha256": "b7ed2de84aa1563ad5351f46dcae054cda5603edeeada4b05231601c90dbc5f0",
+      "review_id": "P076"
+    },
+    {
+      "case": "PE-EXPLANATION-direct",
+      "provider": "gemini",
+      "prompt_sha256": "82a091efe1ac1fb9987a45737f1ab28f0fd4b32549730ddd541ecc136c61e41a",
+      "review_id": "P077"
+    },
+    {
+      "case": "CD-HINT-direct",
+      "provider": "openai",
+      "prompt_sha256": "3e625bac2b082276d93095585a77fb7aee14427bce8750dc1bbfe51b9c41e873",
+      "review_id": "P078"
+    },
+    {
+      "case": "PE-EXAMPLE-teacher",
+      "provider": "claude",
+      "prompt_sha256": "9b63fc723b38698b3b612fca518733cd64a8d1809abe89d4c89137ee9f76de32",
+      "review_id": "P079"
+    },
+    {
+      "case": "PE-EXPLANATION-direct",
+      "provider": "claude",
+      "prompt_sha256": "82a091efe1ac1fb9987a45737f1ab28f0fd4b32549730ddd541ecc136c61e41a",
+      "review_id": "P080"
+    },
+    {
+      "case": "CD-QUIZ-direct",
+      "provider": "openai",
+      "prompt_sha256": "8ae52335a2a9ba52f73ada4dfb7c27a76ced20d38aee078127a5a7fd2f86f399",
+      "review_id": "P081"
+    },
+    {
+      "case": "CD-FEEDBACK-teacher_wikipedia",
+      "provider": "openai",
+      "prompt_sha256": "6f76c4107d3605e30ba4df7b2a6c1520dd04e774ecf45e4bbd0fe8b6628bd65b",
+      "review_id": "P082"
+    },
+    {
+      "case": "PE-EXAMPLE-direct",
+      "provider": "gemini",
+      "prompt_sha256": "111458b52a505815ec46cdaabe153c93b6f83fcb322755d48d4d0d228745a3f8",
+      "review_id": "P083"
+    },
+    {
+      "case": "CD-FEEDBACK-direct",
+      "provider": "claude",
+      "prompt_sha256": "a7527ef3d8deda09232d624f74ba80e3a5171f62843d61880aabe822af0cc5af",
+      "review_id": "P084"
+    },
+    {
+      "case": "PE-FEEDBACK-teacher_wikipedia",
+      "provider": "gemini",
+      "prompt_sha256": "0fc22f96f4c42beba6a4c12861f72e959b0ecfb43355e95cd4b553cdda961633",
+      "review_id": "P085"
+    },
+    {
+      "case": "PE-HINT-direct",
+      "provider": "claude",
+      "prompt_sha256": "a04280db679095796d12584048264378b7b72c11b9e57cb4a0100b8255d170d4",
+      "review_id": "P086"
+    },
+    {
+      "case": "CD-EXPLANATION-teacher_wikipedia",
+      "provider": "claude",
+      "prompt_sha256": "16732e97da336e4f0bfdd72b837b61a818a8d810fb39935de11ce80e9b2df468",
+      "review_id": "P087"
+    },
+    {
+      "case": "PE-HINT-teacher",
+      "provider": "openai",
+      "prompt_sha256": "55c755f822ae4449502c6534e28fbd7c6949dcff1b04eefd9f3ccf707f9cbae5",
+      "review_id": "P088"
+    },
+    {
+      "case": "CD-EXAMPLE-direct",
+      "provider": "gemini",
+      "prompt_sha256": "2e638991326377f97a2530b996f047122f092595897f040f417d07b93da4c070",
+      "review_id": "P089"
+    },
+    {
+      "case": "PE-HINT-direct",
+      "provider": "gemini",
+      "prompt_sha256": "a04280db679095796d12584048264378b7b72c11b9e57cb4a0100b8255d170d4",
+      "review_id": "P090"
+    },
+    {
+      "case": "CD-EXERCISE-direct",
+      "provider": "openai",
+      "prompt_sha256": "b6bfd019b99fbf656cf3899712b304b27e8a156ca7817cc18752ba13f125df8f",
+      "review_id": "P091"
+    },
+    {
+      "case": "PE-QUIZ-direct",
+      "provider": "claude",
+      "prompt_sha256": "acc0af6cefce1fb66845fb8201077ba9b767de29957335c62923ce945561b8cd",
+      "review_id": "P092"
+    },
+    {
+      "case": "CD-HINT-teacher_wikipedia",
+      "provider": "gemini",
+      "prompt_sha256": "85ec9fdd8d9106508d4d72bbad067708c8638896df8c4d3e01f5f1e319c27cfd",
+      "review_id": "P093"
+    },
+    {
+      "case": "CD-EXPLANATION-teacher",
+      "provider": "openai",
+      "prompt_sha256": "101862117b1bdb7717929797ef115f8e0e3a93e297957a1bfd4c91dcc35b42f4",
+      "review_id": "P094"
+    },
+    {
+      "case": "PE-EXAMPLE-teacher_wikipedia",
+      "provider": "claude",
+      "prompt_sha256": "108234ecdfb40c956f5aca150bfc30d75de37bb980fcb1055c51d8822055caa2",
+      "review_id": "P095"
+    },
+    {
+      "case": "PE-EXPLANATION-teacher_wikipedia",
+      "provider": "gemini",
+      "prompt_sha256": "a0369e93de69840c93e49f8ca2654c29c71556a6d1de04a9e269c268f9f37c0b",
+      "review_id": "P096"
+    },
+    {
+      "case": "CD-HINT-direct",
+      "provider": "claude",
+      "prompt_sha256": "3e625bac2b082276d93095585a77fb7aee14427bce8750dc1bbfe51b9c41e873",
+      "review_id": "P097"
+    },
+    {
+      "case": "PE-FEEDBACK-teacher",
+      "provider": "claude",
+      "prompt_sha256": "dbcd8255c68c13e9a54ff2ccdf674ac5556576b7e15a4fe1bcb54e5848963fce",
+      "review_id": "P098"
+    },
+    {
+      "case": "PE-FEEDBACK-direct",
+      "provider": "openai",
+      "prompt_sha256": "22da051d57fe8c3b26f83e7f3ff32fbe0c00cd571589514c706402552cb59780",
+      "review_id": "P099"
+    },
+    {
+      "case": "PE-EXAMPLE-teacher_wikipedia",
+      "provider": "gemini",
+      "prompt_sha256": "108234ecdfb40c956f5aca150bfc30d75de37bb980fcb1055c51d8822055caa2",
+      "review_id": "P100"
+    },
+    {
+      "case": "CD-QUIZ-teacher",
+      "provider": "gemini",
+      "prompt_sha256": "0de8cc52e2911f4cdf89ae6cb0f5c9277476bf8a47abc18bb7cea172f058954e",
+      "review_id": "P101"
+    },
+    {
+      "case": "PE-EXAMPLE-direct",
+      "provider": "openai",
+      "prompt_sha256": "111458b52a505815ec46cdaabe153c93b6f83fcb322755d48d4d0d228745a3f8",
+      "review_id": "P102"
+    },
+    {
+      "case": "CD-EXAMPLE-teacher_wikipedia",
+      "provider": "openai",
+      "prompt_sha256": "49aa05950d15236e6917cdd69d665e8dd932d4c8b8569cc116e84cb1b83f786f",
+      "review_id": "P103"
+    },
+    {
+      "case": "PE-HINT-teacher",
+      "provider": "gemini",
+      "prompt_sha256": "55c755f822ae4449502c6534e28fbd7c6949dcff1b04eefd9f3ccf707f9cbae5",
+      "review_id": "P104"
+    },
+    {
+      "case": "CD-EXPLANATION-direct",
+      "provider": "openai",
+      "prompt_sha256": "4c173adbf6ddfbb69ff26b20c39b4fe3f624bd6ed3c18a31787f6b34f8644f9c",
+      "review_id": "P105"
+    },
+    {
+      "case": "CD-HINT-teacher",
+      "provider": "gemini",
+      "prompt_sha256": "1dd6707f330e604d09f5e44f9404279996cde2d94b12974acecd18576ab9c859",
+      "review_id": "P106"
+    },
+    {
+      "case": "PE-EXERCISE-teacher_wikipedia",
+      "provider": "gemini",
+      "prompt_sha256": "903e4c907443bc90c92705077f72bea80dc57df3a0b21dd93978da3c55c52496",
+      "review_id": "P107"
+    },
+    {
+      "case": "CD-EXERCISE-teacher",
+      "provider": "gemini",
+      "prompt_sha256": "cfe15357fdb1d2055a88918e7482f3119fa06253edc2782a74869de2897c8c6d",
+      "review_id": "P108"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+[
+  {
+    "id": "CD",
+    "course": "Cálculo Diferencial",
+    "topic": "Pendiente entre dos puntos y significado de su signo",
+    "pdf": "Calculo D/Sesion_02_Unidad_1_Diapositivas (1).pdf",
+    "pages": [3, 5],
+    "wiki": [219892, 170195530],
+    "case": "Una recta pasa por A(1, 7) y B(4, 1).",
+    "answer_key": "El cambio vertical es −6, el horizontal es 3 y la pendiente es −2. Al aumentar x una unidad, y disminuye dos. Invertir ambos órdenes conserva el cociente.",
+    "objectives": {
+      "EXPLANATION": "Explicar qué mide la pendiente y cómo interpretar su signo en esta recta.",
+      "EXAMPLE": "Resolver el ejemplo mostrando los dos cambios con un mismo orden y explicar el resultado.",
+      "EXERCISE": "Plantear el cálculo y la interpretación de la pendiente con estos puntos, con solución comprobable.",
+      "QUIZ": "Formular tres preguntas distintas sobre el cambio horizontal, el vertical y la interpretación de la pendiente.",
+      "HINT": "Orientar a quien confunde numerador y denominador. Dar pistas progresivas y reservar el valor final.",
+      "FEEDBACK": "Identificar el cociente invertido en la respuesta, explicar el procedimiento correcto y proponer una comprobación."
+    },
+    "student_answer": "La pendiente es −1/2 porque dividí el avance horizontal entre el cambio vertical."
+  },
+  {
+    "id": "PE",
+    "course": "Probabilidad y Estadística",
+    "topic": "Población, muestra y unidad de observación",
+    "pdf": "Probabilidad y Estadistica/DIAPOSITIVAS 1 PyE.pdf",
+    "pages": [5, 9],
+    "wiki": [68636, 170918944],
+    "case": "Una empresa tiene 240 trabajadores. Se encuesta a 30 de ellos sobre su satisfacción laboral.",
+    "answer_key": "La población son los 240 trabajadores, la muestra son los 30 encuestados y cada trabajador es una unidad. El enunciado no indica el método de selección ni garantiza representatividad.",
+    "objectives": {
+      "EXPLANATION": "Distinguir población y muestra y aplicar cada concepto al caso.",
+      "EXAMPLE": "Mostrar cómo identificar el conjunto de interés y el subconjunto observado, justificando cada elección.",
+      "EXERCISE": "Plantear un ejercicio con este caso que pida identificar población y muestra y explicar la diferencia.",
+      "QUIZ": "Formular tres preguntas sobre el conjunto de interés, quién respondió y por qué la muestra es un subconjunto.",
+      "HINT": "Ayudar a distinguir quiénes podían ser estudiados y quiénes respondieron sin identificar los conjuntos por el estudiante.",
+      "FEEDBACK": "Explicar por qué la respuesta invierte población y muestra e indicar una pregunta para comprobar la corrección."
+    },
+    "student_answer": "La población son los 30 encuestados y la muestra son los 240 trabajadores."
+  }
+]

@@ -1,6 +1,6 @@
 <a class="skip-link" [href]="router.url.split('?')[0] + '#contenido'"> Saltar al contenido </a>
 
-<div class="shell">
+<div class="shell" [class.workspace]="auth.user()">
   <header #siteHeader class="site-header">
     <div class="masthead">
       <!-- Identidad UPS y Acceso al Inicio -->
@@ -40,6 +40,11 @@
           >
             {{ signingOut() ? 'Cerrando…' : 'Cerrar sesión' }}
           </button>
+        } @else {
+          <span class="academic-period">
+            <span class="period-dot" aria-hidden="true"></span>
+            <span>Acceso al piloto · UPS</span>
+          </span>
         }
       </div>
     </div>
@@ -57,6 +62,16 @@
       </p>
     }
 
+    @if (auth.user() && router.lastSuccessfulNavigation() && router.routerState.snapshot.root.firstChild?.title; as title) {
+      @if (title !== 'Inicio') {
+        <nav class="crumb" aria-label="Ruta de navegación"><a routerLink="/inicio">Inicio</a><span>/</span>
+          @if (title === 'Práctica libre') { <span>Cálculo Diferencial</span><span>/</span> }
+          @if (title === 'Resolver actividad') { <a routerLink="/actividades">Actividades</a><span>/</span> }
+          @if (title === 'Solicitar contenido') { <a routerLink="/materias">Mis materias</a><span>/</span> }
+          <span aria-current="page">{{ title }}</span>
+        </nav>
+      }
+    }
     <router-outlet />
   </main>
 </div>

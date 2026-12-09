@@ -85,4 +85,33 @@ describe('Acceso según configuración del servidor', () => {
     expect(fixture.nativeElement.querySelector('a')).toBeNull();
     expect(fixture.nativeElement.querySelector('button')).not.toBeNull();
   });
+
+  it('muestra el acceso con cuentas como tarjeta única y alterna la visibilidad de la contraseña', async () => {
+    const { fixture, http } = await render();
+    http.expectOne('/api/v1/auth/me').flush({}, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne('/api/v1/auth/config').flush({ auth_mode: 'mock', accounts: true });
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const emailInput = element.querySelector('#access-email') as HTMLInputElement | null;
+    const passwordInput = element.querySelector('#access-password') as HTMLInputElement | null;
+    const toggleButton = element.querySelector('button[aria-controls="access-password"]') as HTMLButtonElement | null;
+    const submitButton = element.querySelector('button[type="submit"]') as HTMLButtonElement | null;
+
+    expect(element.querySelector('.auth-heading')).toBeNull();
+    expect(emailInput).toBeTruthy();
+    expect(passwordInput).toBeTruthy();
+    expect(passwordInput?.type).toBe('password');
+    expect(submitButton?.textContent).toContain('Iniciar sesión');
+    expect(element.textContent).toContain('Correo de acceso');
+    expect(element.textContent).toContain('Contraseña');
+    expect(element.textContent).toContain('Ayuda para ingresar');
+
+    expect(toggleButton?.getAttribute('aria-label')).toBe('Mostrar contraseña');
+    toggleButton?.click();
+    fixture.detectChanges();
+
+    expect(passwordInput?.type).toBe('text');
+    expect(toggleButton?.getAttribute('aria-label')).toBe('Ocultar contraseña');
+  });
 });
