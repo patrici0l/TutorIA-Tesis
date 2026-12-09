@@ -5,7 +5,7 @@ import httpx
 import pytest
 from fastapi import HTTPException
 
-from app.modulos.documentos.core_router import get_core
+from app.modulos.documentos.core_router import get_core, router
 from app.modulos.documentos.servicios.core_service import CoreService
 from app.nucleo.dependencias.auth import get_current_user
 from tests.unitarios.test_documents import HEADERS
@@ -80,6 +80,8 @@ def test_timeout_and_wrong_record():
 
 def test_original_import_retains_record_not_abstract_and_is_private(document_app):
     client, _, app, owner, other, directory = document_app
+    # CORE se prueba como módulo opcional fuera del flujo publicado.
+    app.include_router(router, prefix="/api/v1")
     app.dependency_overrides[get_core] = core
     preview = client.get(BASE + "/preview/42").json()
     data = {

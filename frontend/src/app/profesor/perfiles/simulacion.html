@@ -11,7 +11,7 @@
     </select>
     <fieldset><legend>¿Para quién es la práctica?</legend>
       <label><input type="radio" name="scope" [checked]="!individual" (change)="individual = false; resetRecipient()"> Todo el grupo</label>
-      @if (auth.mode() === 'mock') {
+      @if (auth.mode() === 'mock' && rosterStatus() !== 'unavailable') {
         <label><input type="radio" name="scope" [checked]="individual" (change)="individual = true; resetRecipient()"> Un estudiante</label>
       }
     </fieldset>
@@ -20,12 +20,12 @@
       @else if (rosterStatus() === 'error') {
         <p role="alert">No se pudo cargar la lista de estudiantes.</p><button (click)="loadStudents()">Reintentar</button>
       } @else {
-        <label for="search">Buscar por correo</label>
+        <label for="search">Buscar por nombre o correo</label>
         <input id="search" type="search" [(ngModel)]="query" (ngModelChange)="student = ''; preview = false">
         <label for="person">Estudiante de {{ group }}</label>
         <select id="person" [(ngModel)]="student" (ngModelChange)="preview = false">
           <option value="">Selecciona un estudiante</option>
-          @for (p of matches; track p.email) { <option [value]="p.email">{{ p.email }}</option> }
+          @for (p of matches; track p.email) { <option [value]="p.email">{{ p.nombre }} {{ p.apellido }} · {{ p.email }}</option> }
         </select>
         @if (!matches.length) { <p role="status">Sin coincidencias en este paralelo.</p> }
       }
@@ -45,9 +45,9 @@
     @if (preview && scenario) {
       <p><strong>{{ recipient }}</strong> · {{ group }} · {{ supportLabel }}</p>
       <p>{{ activities[scenario] }}</p><blockquote>{{ exercise }}</blockquote>
-      <p>Podrás editar esta actividad antes de asignarla.</p>
+      <p>El siguiente paso abre un borrador editable. La selección del destinatario todavía no envía la actividad.</p>
       <div class="actions"><button (click)="preview = false; parallel.focus()">Cambiar selección</button>
-        <a class="primary" routerLink="/recursos" [state]="{ simulationRecipient: recipient }"
+        <a class="primary" routerLink="/recursos" [state]="{ simulationRecipient: recipient, deliveryTarget: rosterStatus() === 'ready' ? { owner: auth.user()?.id, group, email: individual ? student : null } : null }"
           [queryParams]="{course: 'Cálculo Diferencial', group, scenario, topic: groups[group].topic, objective: activities[scenario] + ' ' + exercise}">Preparar actividad →</a></div>
     }
   </section>

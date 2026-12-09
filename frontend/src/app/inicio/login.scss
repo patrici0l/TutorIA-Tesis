@@ -326,66 +326,309 @@
   }
 }
 
-.credential-form { display: grid; gap: 1rem; max-width: 33rem; margin: auto; }
-.credential-form label { display: grid; gap: .35rem; }
-.credential-form input { padding: .7rem; font: inherit; }
+.credential-form {
+  display: grid;
+  gap: 1rem;
+  max-width: 33rem;
+  margin: auto;
+}
+
+/* Acceso con cuentas: tarjeta única centrada */
+:host:has(.account-access) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: calc(100dvh - var(--site-header-height, 72px) - 96px);
+}
 
 .account-access {
-  display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); align-items: stretch;
-  max-width: 66rem; margin-block: clamp(1rem, 4vh, 3rem);
-  background: white; overflow: hidden; border: 1px solid var(--border);
-  border-radius: 1rem; box-shadow: var(--shadow-resting);
+  max-width: 28.5rem;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1rem;
 }
-.account-access .auth-heading {
-  background: var(--navy); color: white; text-align: left; align-items: flex-start;
-  justify-content: center; margin: 0; padding: clamp(2rem, 4vw, 4rem);
+
+.account-access .alert-box {
+  margin: 0;
+  width: 100%;
+  max-width: none;
 }
-.account-access .page-title { color: white; }
-.account-access .lead-text { color: #e3edf5; }
-.course-label { font-weight: 600; margin: 0 0 1.25rem; }
+
 .account-access .credential-form {
-  width: 100%; box-sizing: border-box; border: 0; box-shadow: none;
-  padding: clamp(1.5rem, 4.5vw, 3.75rem); gap: 1.35rem;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
+  padding: clamp(1.75rem, 4vw, 2.5rem);
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--navy);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lifted);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 }
-.credential-form h2 { margin: 0; }
-.credential-form input { border: 1px solid #8495a6; border-radius: .4rem; width: 100%; box-sizing: border-box; }
-.account-access .alert-box { grid-column: 1 / -1; }
-@media (max-width: 680px) { .account-access { grid-template-columns: 1fr; } }
 
-
-.account-access .auth-heading {
-  background: radial-gradient(ellipse at top right, #215b67 0, transparent 65%), #102f48;
+.form-eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--blue);
+  margin-bottom: 0.45rem;
 }
-.role-guide { display: grid; gap: 1rem; margin: 2rem 0 0; }
-.role-guide div { border-inline-start: 2px solid #77bcb7; padding-inline-start: 1rem; }
-.role-guide dt { font-weight: 650; }
-.role-guide dd { margin: .2rem 0 0; line-height: 1.5; color: #e1eef1; }
-.credential-field { display: grid; gap: .45rem; }
-.credential-form header p { margin: .6rem 0 0; }
-.credential-form input { min-height: 3rem; }
+
+.form-title {
+  margin: 0;
+  font-size: 1.85rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--navy);
+}
+
+.form-header p {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.credential-field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.credential-form label {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.credential-form input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--border-dark);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  box-sizing: border-box;
+  transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
+
+  &::placeholder {
+    color: var(--caption);
+  }
+
+  &:hover {
+    border-color: #aebcd0;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(0, 101, 178, 0.14);
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.credential-form :focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.password-field {
+  position: relative;
+
+  input {
+    padding-right: 6.75rem;
+  }
+}
+
+.password-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--navy);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
+
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
+
+  &:hover {
+    background: var(--paper-warm);
+    color: var(--blue);
+  }
+}
+
+.credential-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  margin: 0;
+
+  .alert-icon {
+    font-size: 18px;
+    color: #dc2626;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+}
+
+.credential-form .login-button {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 0.25rem;
+
+  &:disabled {
+    opacity: 0.85;
+    cursor: wait;
+    transform: none;
+  }
+}
+
+.button-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+.access-help {
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.9rem;
+
+  summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    color: var(--navy);
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 4px 0;
+    user-select: none;
+    transition: color var(--motion-fast) ease;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover {
+      color: var(--blue);
+    }
+  }
+
+  .help-icon {
+    font-size: 18px;
+    color: var(--blue);
+    flex-shrink: 0;
+  }
+
+  .chevron-icon {
+    font-size: 18px;
+    color: var(--muted);
+    margin-left: auto;
+    transition: transform var(--motion-fast) var(--ease-editorial);
+  }
+
+  &[open] .chevron-icon {
+    transform: rotate(180deg);
+  }
+
+  .help-body {
+    margin-top: 0.65rem;
+    padding: 0.85rem 1rem;
+    background: var(--paper-warm);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+
+    p {
+      margin: 0;
+      font-size: 0.83rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+  }
+}
+
+.auth-footnote {
+  margin: 1.25rem 0 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--caption);
+}
+
 @media (max-width: 680px) {
-  .account-access .credential-form { grid-row: 1; }
-  .account-access .auth-heading { padding: 1.75rem; }
-  .role-guide { margin-top: 1rem; }
+  :host:has(.account-access) {
+    min-height: auto;
+    justify-content: flex-start;
+  }
+
+  .account-access .credential-form {
+    padding: 1.5rem 1.25rem;
+  }
 }
-.credential-form header p, .credential-form details p { line-height: 1.55; color: var(--muted); }
-.credential-form label { margin: 0; font-weight: 600; }
-.password-field { position: relative; }
-.password-field input { padding-right: 5rem; }
-.password-field button { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); border: 0; background: white; padding: .45rem; color: var(--navy); font-weight: 650; cursor: pointer; }
-.credential-form :focus-visible { outline: 3px solid #21838a; outline-offset: 2px; }
-.credential-form details { margin-top: 0; border-top: 1px solid var(--border); padding-top: 1rem; }
-.credential-form summary { cursor: pointer; color: var(--navy); }
-.credential-form .login-button { width: 100%; min-height: 3rem; margin: 0; }
-.credential-error { color: #932a24; margin: .35rem 0; }
+
 @media (prefers-reduced-motion: no-preference) {
-  .account-access .credential-form, .role-guide { animation: access-enter .42s ease-out both; }
-  .role-guide { animation-delay: .1s; }
-  .credential-form input { transition: border-color .18s, box-shadow .18s; }
-  .credential-form input:focus { box-shadow: 0 0 0 3px #21838a20; }
+  .account-access .credential-form {
+    animation: access-enter 0.42s var(--ease-editorial) both;
+  }
 }
-@keyframes access-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+@keyframes access-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .auth-layout, .auth-layout * { animation: none !important; transition: none !important; }
+  .auth-layout,
+  .auth-layout * {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 

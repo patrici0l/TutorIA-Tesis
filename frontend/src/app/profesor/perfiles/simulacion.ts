@@ -12,7 +12,7 @@ import { AuthService } from '../../inicio/sesion.service';
 export class ClassSimulationComponent {
   readonly auth = inject(AuthService);
   readonly students = signal<{email: string; group: string; nombre: string; apellido: string}[]>([]);
-  readonly rosterStatus = signal<'loading' | 'ready' | 'error'>('loading');
+  readonly rosterStatus = signal<'loading' | 'ready' | 'error' | 'unavailable'>('loading');
   group: 'G3' | 'G24' = 'G3';
   individual = false;
   query = '';
@@ -36,7 +36,15 @@ export class ClassSimulationComponent {
     this.rosterStatus.set('loading');
     this.auth.students().subscribe({
       next: rows => { this.students.set(rows); this.rosterStatus.set('ready'); },
-      error: () => this.rosterStatus.set('error')
+      error: error => {
+        if (error.status === 403) {
+          this.individual = false;
+          this.resetRecipient();
+          this.rosterStatus.set('unavailable');
+        } else {
+          this.rosterStatus.set('error');
+        }
+      }
     });
   }
   resetRecipient() {
@@ -48,7 +56,7 @@ export class ClassSimulationComponent {
     const normalize = (value: string) => value.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
     const query = normalize(this.query.trim());
     return this.students().filter(person => person.group === this.group &&
-      normalize(person.email).includes(query));
+      normalize(person.nombre + ' ' + person.apellido + ' ' + person.email).includes(query));
   }
   get recipient() {
     const person = this.students().find(p => p.email === this.student && p.group === this.group);

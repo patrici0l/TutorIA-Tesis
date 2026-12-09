@@ -1,4 +1,5 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +18,7 @@ import {
 import { HistoryDetail, HistoryPage } from '../profesor/recursos/historial.model';
 import { GenerationQuota } from '../profesor/recursos/recursos.service';
 
-interface LearningCourse {
+export interface LearningCourse {
   id: string;
   course: string;
   teacher: string;
@@ -108,10 +109,11 @@ export class StudentContentComponent {
     },
   ];
 
-  accessId = '';
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  accessId = this.route?.snapshot.queryParamMap.get('materia') ?? '';
   topic = '';
   objective = '';
-  kind: ResourceType = 'EXPLANATION';
+  kind: ResourceType = this.route?.snapshot.queryParamMap.get('tipo') === 'QUIZ' ? 'QUIZ' : 'EXPLANATION';
   difficulty: Difficulty = 'basic';
   answer = '';
   questionCount = 3;

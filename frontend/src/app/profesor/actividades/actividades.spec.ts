@@ -11,16 +11,17 @@ import { TeacherAssignmentsComponent } from './actividades';
 import { StudentAssignmentsComponent } from '../../estudiante/actividades/actividades';
 
 describe('Actividades asignadas', () => {
-  const user = signal({ rol: 'teacher' });
+  const user = signal<{ rol: string; id?: string }>({ rol: 'teacher' });
   const detail = vi.fn();
   let resourceParam = '';
-  const service = { list: vi.fn(), create: vi.fn(), changeStatus: vi.fn() };
+  const service = { list: vi.fn(), recipients: vi.fn(), deliver: vi.fn(), changeStatus: vi.fn() };
   beforeEach(async () => {
     user.set({ rol: 'teacher' });
     resourceParam = '';
     detail.mockReset();
     service.list.mockReset().mockReturnValue(of({ items: [], total: 0, offset: 0, limit: 10 }));
-    service.create.mockReset();
+    service.recipients.mockReturnValue(of([{ id: 'a', email: 'estudiante.demo@example.org', name: 'Alumna' }]));
+    service.deliver.mockReset();
     service.changeStatus.mockReset();
     await TestBed.configureTestingModule({
       imports: [TeacherAssignmentsComponent, StudentAssignmentsComponent],
@@ -37,11 +38,28 @@ describe('Actividades asignadas', () => {
             },
           },
         },
-        { provide: AuthService, useValue: { user, mode: signal('mock') } },
+        { provide: AuthService, useValue: { user, mode: signal('mock'), configuration: () => of({accounts: true}) } },
         { provide: AssignmentService, useValue: service },
       ],
     }).compileComponents();
   });
+  it.each([['docente-a', 'G24'], ['docente-b', '']])(
+    'recupera el destinatario del borrador únicamente para su docente (%s)',
+    async (owner, group) => {
+      const previous = history.state;
+      try {
+        user.set({ rol: 'teacher', id: owner });
+        history.replaceState({ deliveryTarget: { owner: 'docente-a', group: 'G24', email: 'alumna@example.org' } }, '');
+        const fixture = TestBed.createComponent(TeacherAssignmentsComponent);
+        await fixture.whenStable();
+        expect(fixture.componentInstance.group).toBe(group);
+        expect(fixture.componentInstance.email).toBe(group ? 'alumna@example.org' : '');
+        expect(service.deliver).not.toHaveBeenCalled();
+      } finally {
+        history.replaceState(previous, '');
+      }
+    },
+  );
   it('asigna el recurso seleccionado y conserva el identificador al reintentar', async () => {
     resourceParam = 'integral-id';
     detail.mockReturnValue(
@@ -51,19 +69,20 @@ describe('Actividades asignadas', () => {
         resource: { title: 'Integrales' },
       }),
     );
-    service.create.mockReturnValue(throwError(() => new Error('offline')));
+    service.deliver.mockReturnValue(throwError(() => new Error('offline')));
     const f = TestBed.createComponent(TeacherAssignmentsComponent);
     await f.whenStable();
     const c = f.componentInstance;
     c.email = 'estudiante.demo@example.org';
+    c.review();
     c.create();
     c.create();
-    expect(service.create.mock.calls[0][0]).toMatchObject({
+    expect(service.deliver.mock.calls[0][0]).toMatchObject({
       resource_id: resourceParam,
       version: 'resource-v1',
       title: 'Integrales',
     });
-    expect(service.create.mock.calls[0][0].id).toBe(service.create.mock.calls[1][0].id);
+    expect(service.deliver.mock.calls[0][0].id).toBe(service.deliver.mock.calls[1][0].id);
     expect(f.nativeElement.textContent).toContain('sin calificación automática');
   });
   it('bloquea un recurso pendiente o inaccesible sin asignar derivadas por error', async () => {
@@ -74,7 +93,7 @@ describe('Actividades asignadas', () => {
     f.componentInstance.title = 'Integrales';
     f.componentInstance.email = 'estudiante.demo@example.org';
     f.componentInstance.create();
-    expect(service.create).not.toHaveBeenCalled();
+    expect(service.deliver).not.toHaveBeenCalled();
     expect(f.nativeElement.textContent).toContain('antes de asignarlo');
   });
   it('oculta creación al estudiante y muestra enlace a su actividad', async () => {
@@ -101,7 +120,7 @@ describe('Actividades asignadas', () => {
     await f.whenStable();
     expect(f.nativeElement.querySelector('form')).toBeNull();
     expect(f.nativeElement.querySelector('a[href="/actividades/abc"]')).not.toBeNull();
-    expect(service.create).not.toHaveBeenCalled();
+    expect(service.deliver).not.toHaveBeenCalled();
   });
   it('reutiliza identificador al reintentar y evita envíos simultáneos', async () => {
     const f = TestBed.createComponent(TeacherAssignmentsComponent);
@@ -109,15 +128,16 @@ describe('Actividades asignadas', () => {
     const c = f.componentInstance;
     c.title = ' Repaso ';
     c.email = 'estudiante.demo@example.org';
-    service.create.mockReturnValueOnce(throwError(() => new Error('offline')));
+    service.deliver.mockReturnValueOnce(throwError(() => new Error('offline')));
+    c.review();
     c.create();
-    const id = service.create.mock.calls[0][0].id;
+    const id = service.deliver.mock.calls[0][0].id;
     const pending = new Subject<Assignment>();
-    service.create.mockReturnValue(pending);
+    service.deliver.mockReturnValue(pending);
     c.create();
     c.create();
-    expect(service.create).toHaveBeenCalledTimes(2);
-    expect(service.create.mock.calls[1][0].id).toBe(id);
+    expect(service.deliver).toHaveBeenCalledTimes(2);
+    expect(service.deliver.mock.calls[1][0].id).toBe(id);
     pending.next({} as Assignment);
     pending.complete();
     expect(c.success()).toContain('Actividad asignada');
@@ -197,7 +217,7 @@ describe('Actividades asignadas', () => {
         resource: { title: 'Integrales' },
       }),
     );
-    service.create.mockReturnValue(throwError(() => new Error('offline')));
+    service.deliver.mockReturnValue(throwError(() => new Error('offline')));
     const f = TestBed.createComponent(TeacherAssignmentsComponent);
     await f.whenStable();
     const c = f.componentInstance;
@@ -206,9 +226,10 @@ describe('Actividades asignadas', () => {
     await f.whenStable();
     c.email = 'estudiante.demo@example.org';
     expect(f.nativeElement.textContent).not.toContain('Se comparte con sus fuentes y soluciones');
+    c.review();
     c.create();
-    expect(service.create.mock.calls[0][0].resource_id).toBeUndefined();
-    expect(service.create.mock.calls[0][0].version).toBe(c.banks[0].version);
+    expect(service.deliver.mock.calls[0][0].resource_id).toBeUndefined();
+    expect(service.deliver.mock.calls[0][0].version).toBe(c.banks[0].version);
     expect(f.nativeElement.querySelector('a[href="/practica"]')).toBeNull();
   });
   it('separa elegir material guardado de crear uno nuevo', () => {
@@ -221,6 +242,6 @@ describe('Actividades asignadas', () => {
     expect(links[0].getAttribute('href')).toBe('/recursos?view=saved&action=assign');
     expect(links[1].textContent).toContain('Crear recurso nuevo');
     expect(links[1].getAttribute('href')).toBe('/recursos');
-    expect(service.create).not.toHaveBeenCalled();
+    expect(service.deliver).not.toHaveBeenCalled();
   });
 });

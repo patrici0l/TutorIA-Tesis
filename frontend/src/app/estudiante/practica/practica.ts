@@ -35,8 +35,9 @@ export class PracticeComponent implements OnInit {
   private leaveApproved = false;
   readonly pendingAction = signal<'restart' | 'leave' | null>(null);
   private readonly route = inject(ActivatedRoute);
+  readonly historyOnly = this.route.snapshot?.routeConfig?.path === 'historial';
   readonly activeView = signal<'practice' | 'history'>(
-    this.route.snapshot?.fragment === 'history-title' ? 'history' : 'practice',
+    this.route.snapshot?.routeConfig?.path === 'historial' || this.route.snapshot?.fragment === 'history-title' ? 'history' : 'practice',
   );
   showHistory() {
     this.activeView.set('history');

@@ -31,6 +31,7 @@ class HistoryService:
             raise HTTPException(404, "Recurso no disponible.")
         request = row["request_snapshot"]
         return HistoryDetail(
+            course=request.get("course"),
             preparation=PreparationResponse(
                 id=row["id"],
                 topic=request["topic"],

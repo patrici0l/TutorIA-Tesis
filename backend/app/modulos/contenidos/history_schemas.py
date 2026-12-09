@@ -62,6 +62,7 @@ class HistoryPage(BaseModel):
 
 
 class HistoryDetail(BaseModel):
+    course: str | None = None
     preparation: PreparationResponse
     status: GenerationStatus
     created_at: datetime

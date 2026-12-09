@@ -224,6 +224,7 @@ describe('Preparación docente', () => {
       learning_objective: 'Practicar',
       resource_type: 'EXPLANATION',
       difficulty: 'basic',
+      source_scope: 'teacher_wikipedia',
     });
     call.flush(response);
     await fixture.whenStable();

@@ -197,6 +197,54 @@
         </p>
         <form (input)="comparison.set([])" (change)="comparison.set([])" (ngSubmit)="prepare()" #form="ngForm">
           <fieldset [disabled]="loading() || generating() || loadingProfiles()">
+            @if (!classScenario) {
+            <section class="profile-options" aria-labelledby="profile-options-title">
+              <h3 id="profile-options-title">Personalización por perfil · opcional</h3>
+              <p>Elige una observación ficticia para ajustar el apoyo. Sin perfil, puedes elegir la dificultad.</p>
+              <button type="button" class="secondary" (click)="openProfilePicker()" [disabled]="loadingProfiles()">
+                {{ selectedProfile() ? 'Cambiar perfil' : 'Elegir perfil de aprendizaje' }}
+              </button>
+              @if (profilePickerOpen()) {
+                <div id="profile-picker" tabindex="-1" class="profile-picker">
+                  <label for="resource-profile">Perfil de aprendizaje</label>
+                  <select id="resource-profile" name="profileId" [ngModel]="selectedProfile()?.id ?? ''" (ngModelChange)="selectProfile($event)" [disabled]="loadingProfiles()">
+                    <option value="">Sin perfil · elegir dificultad manualmente</option>
+                    @if (selectedProfile(); as selected) {
+                      @if (!selectedProfileOnPage()) {
+                        <option [value]="selected.id">{{ selected.student_id }} · {{ selected.topic }} · seleccionado</option>
+                      }
+                    }
+                    @for (profile of profilePage()?.items ?? []; track profile.id) {
+                      <option [value]="profile.id">{{ profile.student_id }} · {{ profile.topic }} · dominio {{ masteryLabel(profile.mastery_level) }}</option>
+                    }
+                  </select>
+                  @if (profilePage(); as page) {
+                    @if (!page.total) { <p>Aún no tienes perfiles guardados. Puedes preparar sin perfil o registrar una observación.</p> }
+                    @if (page.total) {
+                      <nav class="profile-pagination" aria-label="Páginas de perfiles disponibles">
+                        <button type="button" class="secondary" (click)="loadProfiles(page.offset - page.limit)" [disabled]="loadingProfiles() || page.offset === 0">Perfiles anteriores</button>
+                        <span>{{ page.offset + 1 }}–{{ page.offset + page.items.length }} de {{ page.total }}</span>
+                        <button type="button" class="secondary" (click)="loadProfiles(page.offset + page.limit)" [disabled]="loadingProfiles() || page.offset + page.limit >= page.total">Más perfiles</button>
+                      </nav>
+                    }
+                  }
+                </div>
+              }
+              @if (loadingProfiles()) { <p role="status">Consultando perfiles…</p> }
+              @if (profilesError()) {
+                <p id="profile-picker-error" tabindex="-1" role="alert">{{ profilesError() }}</p>
+                <button type="button" class="secondary" (click)="retryProfiles()">Reintentar perfiles</button>
+                <button type="button" class="secondary" (click)="chooseProfile(null)">Preparar sin perfil</button>
+              }
+              <p id="profile-feedback" tabindex="-1" role="status">
+                {{ profileMessage() }}
+                @if (selectedProfile(); as profile) {
+                  Dominio {{ masteryLabel(profile.mastery_level) }}. Dificultad aplicada: {{ difficultyLabel(effectiveDifficulty()) }}.
+                }
+              </p>
+              @if (selectedProfile()) { <button type="button" class="secondary" (click)="chooseProfile(null)">Quitar perfil</button> }
+            </section>
+            }
             <label for="topic">Tema</label>
             <input
               id="topic"
@@ -361,6 +409,17 @@
           <p>{{ prepared.learning_objective }}</p>
         </details>
         <div class="result-actions document-actions">
+          @if (generation()?.resource) {
+            <a
+              class="action-link"
+              routerLink="/actividades"
+              [queryParams]="{ resource: prepared.id }"
+              [state]="{ deliveryTarget: classScenario && !historyDetail() ? deliveryTarget : null }"
+              >Asignar este recurso →</a
+            >
+          }
+
+
 
           <button
             type="button"

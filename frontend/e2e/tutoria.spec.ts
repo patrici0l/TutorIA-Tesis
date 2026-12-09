@@ -252,9 +252,10 @@ test('móvil: acceso y práctica sin desbordamiento horizontal', async ({ page }
 
 test('menú real: abre, cierra con Escape y navega con foco restaurado', async ({ page }) => {
   await login(page, 'profesor');
-  const trigger = page.getByRole('button', { name: 'Explorar', exact: true });
+  await page.setViewportSize({width:390, height:844});
+  const trigger = page.getByRole('button', { name: 'Menú', exact: true });
   await trigger.click();
-  const menu = page.getByRole('dialog', { name: 'Explorar', exact: true });
+  const menu = page.getByRole('dialog', { name: 'Menú', exact: true });
   await expect(menu).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu).not.toBeVisible();

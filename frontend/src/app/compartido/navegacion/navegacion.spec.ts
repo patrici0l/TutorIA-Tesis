@@ -52,7 +52,7 @@ describe('Navegación superior', () => {
     panel.click();
     await fixture.whenStable();
     expect(fixture.componentInstance.open()).toBe(false);
-    expect(fixture.nativeElement.querySelectorAll('nav').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('.sidebar nav').length).toBe(1);
     expect(fixture.nativeElement.querySelector('.slider')).toBeNull();
   });
   it('muestra destinos según el rol y ninguno cuando no hay sesión', async () => {
@@ -62,9 +62,10 @@ describe('Navegación superior', () => {
     await fixture.whenStable();
     expect(fixture.componentInstance.items().map((item) => item.path)).toEqual([
       '/inicio',
-      '/solicitar',
+      '/materias',
       '/actividades',
       '/practica',
+      '/historial',
     ]);
     user.set(null);
     await fixture.whenStable();

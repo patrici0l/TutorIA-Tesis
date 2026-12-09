@@ -16,10 +16,9 @@ class AssignmentStatusChange(BaseModel):
     expected_status: AssignmentStatus
 
 
-class AssignmentSubmission(BaseModel):
+class AssignmentDraft(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     id: UUID
-    student_email: EmailStr
     version: Literal["derivadas-v1", "reglas-v1", "resource-v1"]
     resource_id: UUID | None = None
     title: str = Field(min_length=1, max_length=120)
@@ -30,6 +29,10 @@ class AssignmentSubmission(BaseModel):
         if (self.version == "resource-v1") != (self.resource_id is not None):
             raise ValueError("Selecciona un recurso generado o un bloque de práctica.")
         return self
+
+
+class AssignmentSubmission(AssignmentDraft):
+    student_email: EmailStr
 
 
 class AssignmentResult(BaseModel):
@@ -57,3 +60,15 @@ class AssignmentPage(BaseModel):
     total: int
     offset: int
     limit: int
+
+
+class RecipientSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: EmailStr | None = None
+    group: Literal["G3", "G24"] | None = None
+
+
+class DeliveryConfirmation(BaseModel):
+    selection: RecipientSelection
+    recipient_ids: list[UUID] = Field(min_length=1, max_length=200)
+    activity: AssignmentDraft

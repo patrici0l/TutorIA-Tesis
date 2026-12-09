@@ -22,6 +22,7 @@ export interface HistoryPage {
   limit: number;
 }
 export interface HistoryDetail {
+  course?: string | null;
   preparation: PreparationResponse;
   status: GenerationStatus;
   created_at: string;
