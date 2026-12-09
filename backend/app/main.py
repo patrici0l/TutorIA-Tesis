@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import JSONResponse
 
 from app.api.v1.health_router import router
@@ -18,6 +19,7 @@ from app.modulos.contenidos.rules_router import router as rules_router
 from app.modulos.contenidos.student_router import router as student_router
 from app.modulos.documentos.external_router import router as external_router
 from app.modulos.documentos.router import router as documents_router
+from app.modulos.integracion_adaptia.router import router as adaptia_router
 from app.modulos.metricas.router import router as metrics_router
 from app.modulos.perfiles.router import router as profiles_router
 from app.modulos.practica.router import router as practice_router
@@ -31,6 +33,7 @@ async def lifespan(app: FastAPI):
     configure_logging()
     get_settings().validate_auth()
     get_settings().validate_llm()
+    get_settings().validate_adaptia()
     yield
     if get_engine.cache_info().currsize:
         get_engine().dispose()
@@ -54,8 +57,8 @@ def create_app() -> FastAPI:
             "`GET /api/v1/adaptation/rules` permite consultar la política local vigente "
             "y filtrar por dominio. Su consulta no genera recursos ni consume cuota.\n\n"
             "Los perfiles de aprendizaje son sintéticos y el nivel de dominio lo informa "
-            "el docente. El contrato de integración Bearer y el formato de respuesta "
-            "ADAPTIA siguen pendientes de acuerdo e implementación."
+            "el docente. La [guía de servicio para ADAPTIA](/api/v1/tutoria/docs) "
+            "documenta la generación y la consulta del resultado."
         ),
         version=APP_VERSION,
         servers=[{"url": "/", "description": "Este servidor"}],
@@ -84,6 +87,20 @@ def create_app() -> FastAPI:
     app.include_router(metrics_router, prefix=API_PREFIX)
     app.include_router(practice_router, prefix=API_PREFIX)
     app.include_router(assignment_router, prefix=API_PREFIX)
+    app.include_router(adaptia_router, prefix=API_PREFIX)
+    service_docs = FastAPI(title="TutorIA — Integración ADAPTIA", version=APP_VERSION)
+    service_docs.include_router(adaptia_router, prefix=API_PREFIX)
+
+    @app.get(f"{API_PREFIX}/tutoria/openapi.json", include_in_schema=False)
+    def adaptia_schema():
+        return service_docs.openapi()
+
+    @app.get(f"{API_PREFIX}/tutoria/docs", include_in_schema=False)
+    def adaptia_docs():
+        return get_swagger_ui_html(
+            openapi_url=f"{API_PREFIX}/tutoria/openapi.json", title=service_docs.title
+        )
+
     app.add_middleware(UploadLimitMiddleware)
     limiter = AuthRateLimiter()
 
@@ -101,6 +118,19 @@ def create_app() -> FastAPI:
             response = await call_next(request)
         except Exception:
             logging.getLogger(__name__).error("Request failed; sensitive details omitted")
+            if request.url.path.startswith(f"{API_PREFIX}/tutoria/"):
+                from app.modulos.integracion_adaptia.errors import (
+                    IntegrationError,
+                    failure_response,
+                    request_context,
+                )
+
+                return failure_response(
+                    request_context(request.headers),
+                    IntegrationError(
+                        500, "INTERNAL_SERVER_ERROR", "No se pudo completar la solicitud."
+                    ),
+                )
             response = JSONResponse(
                 status_code=500, content={"detail": "No se pudo completar la solicitud."}
             )
@@ -117,6 +147,7 @@ def create_app() -> FastAPI:
                 f"{API_PREFIX}/metrics",
                 f"{API_PREFIX}/practice",
                 f"{API_PREFIX}/adaptation",
+                f"{API_PREFIX}/tutoria",
             )
         ):
             response.headers["Cache-Control"] = "no-store"
