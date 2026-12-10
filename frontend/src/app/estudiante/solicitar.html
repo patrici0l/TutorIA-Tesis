@@ -19,12 +19,12 @@
           aria-hidden="true"
         ></span>
         <div class="quota-copy">
-          <span class="quota-label">Cupo compartido</span>
+          <span class="quota-label">Disponibilidad hoy</span>
           <strong class="quota-value">
             @if (!q.enabled) {
               Generación no habilitada
             } @else if (q.remaining < 1) {
-              Cupo agotado hoy
+              Límite diario alcanzado
             } @else if (q.daily_limit) {
               {{ q.remaining }} de {{ q.daily_limit }} disponibles
             } @else {
@@ -35,7 +35,7 @@
       } @else {
         <span class="quota-dot dot-off" aria-hidden="true"></span>
         <div class="quota-copy">
-          <span class="quota-label">Cupo compartido</span>
+          <span class="quota-label">Disponibilidad hoy</span>
           <strong class="quota-value">{{ quotaLoading() ? 'Consultando disponibilidad…' : 'Disponibilidad sin confirmar' }}</strong>
         </div>
       }

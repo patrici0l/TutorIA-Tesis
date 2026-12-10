@@ -1,7 +1,3 @@
-<section class="intro page-heading fade-in">
-  <h2 class="font-serif">Materiales y recursos</h2>
-  <p class="lead">Prepara tus materiales, crea un recurso y asígnalo a tus estudiantes.</p>
-</section>
 <!-- Trilogía de Módulos Docentes Estilo Editorial -->
 <section class="actions" aria-label="Herramientas docentes">
   <!-- Módulo 01: Documentos -->
@@ -13,7 +9,7 @@
     <p>Sube archivos y organiza las fuentes que usarás para crear tus materiales.</p>
     <b class="card-link">
       <span>Abrir documentos</span>
-      <span class="arrow-icon" aria-hidden="true">↗</span>
+      <span class="arrow-icon" aria-hidden="true">→</span>
     </b>
   </a>
 
@@ -28,11 +24,11 @@
     </p>
     <b class="card-link">
       <span>Preparar recursos</span>
-      <span class="arrow-icon" aria-hidden="true">↗</span>
+      <span class="arrow-icon" aria-hidden="true">→</span>
     </b>
   </a>
 
-  <!-- Módulo 03: Actividades -->
+  <!-- Módulo 03: Simulación -->
   <a class="action-card interactive-card stagger-3" routerLink="/perfiles">
     <div class="card-header">
       <span class="step-tag">03 · SIMULACIÓN DOCENTE</span>
@@ -48,9 +44,18 @@
   </a>
 </section>
 
-<div class="connection-status" [attr.aria-busy]="loading()" aria-label="Estado de conexión">
-  <span class="connection-dot" [class.ok]="!loading() && health()?.status === 'ok'" [class.failed]="!loading() && error()" aria-hidden="true"></span>
-  <span role="status">@if (loading()) { Comprobando la conexión… } @else if (error()) { No se pudo conectar } @else if (health()?.status === 'ok') { Todo listo para trabajar } @else { Algunas funciones no están disponibles }</span>
-  @if (checkedAt()) { <small>Revisado {{ checkedAt() }}</small> }
-  <button type="button" (click)="refresh()" [disabled]="loading()" aria-label="Comprobar conexión">↻ Comprobar</button>
+<div class="teacher-footer">
+  <nav class="quick-links" aria-label="Accesos rápidos docentes">
+    <span class="quick-label">Accesos frecuentes:</span>
+    <a routerLink="/accesos">Acceso de estudiantes</a>
+    <a routerLink="/busqueda">Buscar fuentes</a>
+    <a routerLink="/metricas">Uso de generación</a>
+  </nav>
+
+  <div class="connection-status" [attr.aria-busy]="loading()" aria-label="Estado de conexión">
+    <span class="connection-dot" [class.ok]="!loading() && health()?.status === 'ok'" [class.failed]="!loading() && error()" aria-hidden="true"></span>
+    <span role="status">@if (loading()) { Comprobando la conexión… } @else if (error()) { No se pudo conectar } @else if (health()?.status === 'ok') { Todo listo para trabajar } @else { Algunas funciones no están disponibles }</span>
+    @if (checkedAt()) { <small>Revisado {{ checkedAt() }}</small> }
+    <button type="button" (click)="refresh()" [disabled]="loading()" aria-label="Comprobar conexión">↻ Comprobar</button>
+  </div>
 </div>

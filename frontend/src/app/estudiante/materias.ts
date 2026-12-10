@@ -21,8 +21,8 @@ export class CoursesComponent {
   readonly courseError = signal(false);
   readonly sourceError = signal(false);
   readonly sources = signal<CourseSource[] | null>(null);
-  readonly tabs = ['Resumen', 'Guías de estudio', 'Evaluaciones', 'Fuentes del docente'] as const;
-  readonly tab = signal<(typeof this.tabs)[number]>('Resumen');
+  readonly tabs = ['Resumen y apoyo', 'Autoevaluación', 'Fuentes del docente'] as const;
+  readonly tab = signal<(typeof this.tabs)[number]>('Resumen y apoyo');
   constructor() { this.load(); }
   load() {
     this.courseError.set(false);
@@ -34,7 +34,7 @@ export class CoursesComponent {
   select(course: LearningCourse | null) {
     this.sourceRequest?.unsubscribe();
     this.selected.set(course);
-    this.tab.set('Resumen');
+    this.tab.set('Resumen y apoyo');
     this.sources.set(null);
     this.sourceError.set(false);
   }

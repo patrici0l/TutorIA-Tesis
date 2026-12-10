@@ -3,18 +3,23 @@
 <div class="shell" [class.workspace]="auth.user()">
   <header #siteHeader class="site-header">
     <div class="masthead">
-      <!-- Identidad UPS y Acceso al Inicio -->
-      <a class="brand group" routerLink="/inicio" aria-label="Ir al inicio de Recursos educativos">
-        <img
-          src="/images/logo-ups.png"
-          alt="Universidad Politécnica Salesiana Ecuador"
-          class="ups-logo"
-        />
-        <span class="brand-divider" aria-hidden="true"></span>
-        <div class="brand-text">
-          <span class="brand-title">Recursos educativos</span>
-        </div>
-      </a>
+      <div class="masthead-start">
+        @if (auth.user()) {
+          <app-workspace-navigation />
+        }
+        <!-- Identidad UPS y Acceso al Inicio -->
+        <a class="brand group" routerLink="/inicio" aria-label="Ir al inicio de Recursos educativos">
+          <img
+            src="/images/logo-ups.png"
+            alt="Universidad Politécnica Salesiana Ecuador"
+            class="ups-logo"
+          />
+          <span class="brand-divider" aria-hidden="true"></span>
+          <div class="brand-text">
+            <span class="brand-title">Recursos educativos</span>
+          </div>
+        </a>
+      </div>
       <!-- Cuenta del usuario y controles de sesión -->
       <div class="account">
         @if (auth.user(); as user) {
@@ -48,10 +53,6 @@
         }
       </div>
     </div>
-
-    @if (auth.user()) {
-      <app-workspace-navigation />
-    }
   </header>
 
   <!-- Contenido principal -->

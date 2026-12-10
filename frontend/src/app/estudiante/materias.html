@@ -1,27 +1,69 @@
-<h1>Mis materias</h1>
-<a routerLink="/solicitar">Material de estudio y mis solicitudes →</a>
-@if (courseError()) { <p role="alert">No se pudieron cargar tus materias. <button (click)="load()">Reintentar</button></p> }
-@else if (courses(); as list) {
+<header class="page-heading">
+  <div>
+    <span class="eyebrow">ASIGNATURAS HABILITADAS</span>
+    <h1 class="font-serif">Mis materias</h1>
+    <p>Consulta las fuentes habilitadas por tu docente y solicita apoyo guiado.</p>
+  </div>
+  <a class="secondary-link" routerLink="/solicitar">Ir a Solicitar apoyo →</a>
+</header>
+
+@if (courseError()) {
+  <p role="alert" class="notice error">No se pudieron cargar tus materias. <button type="button" (click)="load()">Reintentar</button></p>
+} @else if (courses(); as list) {
   @if (selected(); as course) {
-    <label for="subject">Materia y docente</label>
-    <select id="subject" #subject [value]="course.id" (change)="select(list[subject.selectedIndex])">
-      @for (item of list; track item.id) { <option [value]="item.id">{{ item.course }} · {{ item.teacher }}</option> }
-    </select>
-    <header><h2>{{ course.course }}</h2><p>Docente · {{ course.teacher }}</p></header>
-    <nav aria-label="Secciones de la materia">@for (name of tabs; track name) {
-      <button type="button" [attr.aria-pressed]="tab() === name" (click)="open(name)">{{ name }}</button>
-    }</nav>
-    <section aria-live="polite">
-      @switch (tab()) {
-        @case ('Resumen') { <h3>Estudiar esta materia</h3><p>Pide una explicación sobre un tema de clase o repasa con un cuestionario basado en las fuentes de {{ course.teacher }}.</p><a routerLink="/solicitar" [queryParams]="{materia:course.id}">Pedir apoyo sobre un tema →</a> }
-        @case ('Guías de estudio') { <h3>Preparar una guía de estudio</h3><p>Elige el tema que quieres reforzar. Podrás revisar las fuentes antes de generar tu recurso.</p><a routerLink="/solicitar" [queryParams]="{materia:course.id}">Preparar material de estudio →</a> }
-        @case ('Evaluaciones') { <h3>Autoevaluación</h3><p>Practica con preguntas sobre un tema de esta materia. Las actividades que te asigne tu docente aparecerán en Actividades.</p><a routerLink="/solicitar" [queryParams]="{materia:course.id,tipo:'QUIZ'}">Preparar un cuestionario →</a> }
-        @case ('Fuentes del docente') { <h3>Materiales habilitados</h3>
-          @if (sourceError()) { <p role="alert">No se pudo consultar el material. <button (click)="open(tab())">Reintentar</button></p> }
-          @else if (sources(); as rows) { @for (row of rows; track row.id) { <p>{{ row.title }} · Versión {{ row.version_number }}</p> } @empty { <p>Tu docente aún no ha habilitado fuentes para esta materia.</p> } }
-          @else { <p>Consultando materiales…</p> }
+    <section class="panel course-selector">
+      <div class="field-row">
+        <label for="subject">Materia y docente</label>
+        <select id="subject" #subject [value]="course.id" (change)="select(list[subject.selectedIndex])">
+          @for (item of list; track item.id) { <option [value]="item.id">{{ item.course }} · {{ item.teacher }}</option> }
+        </select>
+      </div>
+      <div class="course-banner">
+        <h2 class="font-serif">{{ course.course }}</h2>
+        <p>Docente · {{ course.teacher }}</p>
+      </div>
+      <nav class="tab-bar" aria-label="Secciones de la materia">
+        @for (name of tabs; track name) {
+          <button type="button" [attr.aria-pressed]="tab() === name" (click)="open(name)">{{ name }}</button>
         }
-      }
+      </nav>
+      <div class="tab-content" aria-live="polite">
+        @switch (tab()) {
+          @case ('Resumen y apoyo') {
+            <h3>Estudiar esta materia</h3>
+            <p>Solicita una explicación paso a paso, un ejemplo resuelto o una pista apoyada en los materiales de {{ course.teacher }}.</p>
+            <div class="cta-row">
+              <a class="primary-btn" routerLink="/solicitar" [queryParams]="{materia:course.id,tipo:'EXPLANATION'}">Pedir explicación →</a>
+              <a class="secondary-btn" routerLink="/solicitar" [queryParams]="{materia:course.id,tipo:'EXAMPLE'}">Ver ejemplo resuelto →</a>
+            </div>
+          }
+          @case ('Autoevaluación') {
+            <h3>Cuestionario de repaso</h3>
+            <p>Practica con preguntas de opción múltiple sobre un tema de esta materia. Las entregas formales asignadas aparecen en Actividades.</p>
+            <a class="primary-btn" routerLink="/solicitar" [queryParams]="{materia:course.id,tipo:'QUIZ'}">Preparar cuestionario →</a>
+          }
+          @case ('Fuentes del docente') {
+            <h3>Materiales habilitados</h3>
+            @if (sourceError()) {
+              <p role="alert">No se pudo consultar el material. <button type="button" (click)="open(tab())">Reintentar</button></p>
+            } @else if (sources(); as rows) {
+              <ul class="source-list">
+                @for (row of rows; track row.id) {
+                  <li><strong>{{ row.title }}</strong><span>Versión {{ row.version_number }}</span></li>
+                } @empty {
+                  <li class="empty">Tu docente aún no ha habilitado fuentes para esta materia.</li>
+                }
+              </ul>
+            } @else { <p role="status">Consultando materiales…</p> }
+          }
+        }
+      </div>
     </section>
-  } @else { <h2>Aún no tienes materias habilitadas</h2><p>Comparte el correo que aparece en tu cuenta con tu docente para que te dé acceso a su materia.</p><a routerLink="/solicitar">Consultar mi cuenta y mis solicitudes →</a> }
+  } @else {
+    <section class="panel">
+      <h2 class="font-serif">Aún no tienes materias habilitadas</h2>
+      <p>Comparte el correo que aparece en tu cuenta con tu docente para que te dé acceso a su materia.</p>
+      <a class="primary-btn" routerLink="/solicitar">Consultar mi cuenta y solicitudes →</a>
+    </section>
+  }
 } @else { <p role="status">Consultando tus materias…</p> }

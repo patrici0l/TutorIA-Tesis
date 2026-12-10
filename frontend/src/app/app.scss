@@ -43,6 +43,13 @@
   box-sizing: border-box;
 }
 
+.masthead-start {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
 /* ==========================================================================
    IDENTIDAD INSTITUCIONAL UPS
    ========================================================================== */
@@ -179,21 +186,22 @@
 }
 
 .logout-button {
-  min-height: 36px;
-  border: 1px solid var(--border);
+  min-height: 38px;
+  border: 1px solid var(--border-dark);
   background: var(--surface-card);
   padding: 7px 14px;
   color: var(--navy);
   border-radius: var(--radius-md);
   cursor: pointer;
-  font-size: 0.8125rem;
+  font-size: 0.84rem;
   font-weight: 600;
   white-space: nowrap;
-  box-shadow: var(--shadow-resting);
+  box-shadow: none;
+  transition: background var(--motion-fast) ease, border-color var(--motion-fast) ease, color var(--motion-fast) ease;
 
   &:hover {
     background: var(--paper-warm);
-    border-color: var(--border-dark);
+    border-color: var(--blue);
     color: var(--blue);
   }
 
@@ -271,9 +279,22 @@ main {
     gap: 10px 16px;
   }
 
-  .brand {
+  .masthead-start {
     flex: 1 1 220px;
+    gap: 10px;
     min-width: 0;
+  }
+
+  .brand {
+    min-width: 0;
+  }
+
+  .ups-logo {
+    width: 112px;
+  }
+
+  .brand-divider {
+    display: none;
   }
 
   .account {
@@ -306,12 +327,7 @@ main {
 
 .crumb {display:flex;align-items:center;gap:.6rem;font-size:.82rem;color:var(--muted);margin-bottom:1.2rem;}
 .crumb a {color:var(--blue-dark);}
-.workspace .site-header {background:white;backdrop-filter:none;box-shadow:none;border-top:0;}
+.workspace .site-header {background:#ffffff;backdrop-filter:none;-webkit-backdrop-filter:none;border-top:3px solid var(--gold);box-shadow:0 1px 4px rgba(0,54,114,0.06);}
 @media(min-width:960px) {
-  .workspace .masthead {padding-left:7rem;}
-  .workspace .brand .ups-logo {display:block;width:126px;}
-  .workspace .brand-divider {display:none;}
-}
-@media(max-width:959px) {
-  .workspace app-workspace-navigation {border-top:0;}
+  .workspace .brand .ups-logo {display:block;width:132px;}
 }

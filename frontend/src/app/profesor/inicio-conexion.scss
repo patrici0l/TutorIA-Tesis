@@ -1,8 +1,66 @@
-.connection-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; width: fit-content; max-width: 100%; margin-left: auto; border: 1px solid var(--border); border-radius: 8px; background: white; font-size: .75rem; color: var(--navy); box-sizing: border-box; }
-.connection-dot { width: 7px; height: 7px; border-radius: 50%; background: #bc8a37; }
+.teacher-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+}
+
+.quick-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+
+.quick-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.quick-links a {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full, 9999px);
+  background: var(--surface-card, #ffffff);
+  color: var(--navy);
+  font-size: 0.8rem;
+  font-weight: 550;
+  text-decoration: none;
+  transition: border-color var(--motion-fast) ease, background var(--motion-fast) ease, color var(--motion-fast) ease;
+
+  &:hover {
+    background: var(--blue-soft);
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+}
+
+.connection-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  width: fit-content;
+  max-width: 100%;
+  margin-left: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface-card, #ffffff);
+  font-size: 0.8rem;
+  color: var(--navy);
+  box-sizing: border-box;
+}
+.connection-dot { width: 8px; height: 8px; border-radius: 50%; background: #bc8a37; flex-shrink: 0; }
 .connection-dot.ok { background: #1f9c67; }
 .connection-dot.failed { background: #b24d59; }
-.connection-status small { color: var(--muted); font-size: .68rem; }
-.connection-status button { border: 0; border-radius: 5px; padding: 6px 9px; min-height: 32px; background: var(--surface); color: var(--navy); font: inherit; cursor: pointer; }
+.connection-status small { color: var(--muted); font-size: 0.78rem; }
+.connection-status button { border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; min-height: 32px; background: var(--paper-warm); color: var(--navy); font: inherit; font-weight: 600; cursor: pointer; }
+.connection-status button:hover:not(:disabled) { background: var(--blue-soft); border-color: var(--blue); }
 .connection-status button:disabled { opacity: .5; cursor: wait; }
 .connection-status button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }

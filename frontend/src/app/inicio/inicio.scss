@@ -3,16 +3,76 @@
 }
 
 .welcome {
-  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-  gap: .85rem; margin-bottom: 1.25rem; padding: clamp(1rem, 2vw, 1.65rem);
-  border-radius: 1rem; background: var(--navy, #142f4c); color: white;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.5rem;
+  padding: clamp(1rem, 2vw, 1.35rem) clamp(1.25rem, 2.5vw, 1.75rem);
+  padding-left: clamp(1.5rem, 2.75vw, 2rem);
+  border-radius: var(--radius-lg, 14px);
+  background: linear-gradient(135deg, var(--navy, #003672) 0%, #08478c 100%);
+  color: #ffffff;
+  box-shadow: var(--shadow-resting);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 14px auto 14px 0;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: var(--gold, #f2b705);
+  }
 }
-.welcome p { margin: 0 0 .5rem; font-weight: 600; color: #d7e8f4; }
-.welcome h1 { margin: 0; color: white; font-size: clamp(1.45rem, 2vw, 2rem); }
-.welcome a { background: white; color: #183853; padding: .8rem 1.15rem; border-radius: .5rem; font-weight: 650; }
 
+.welcome-copy {
+  min-width: 0;
+}
 
-.welcome {position:relative;overflow:hidden;border-radius:12px;padding:clamp(24px,4vw,48px);}
-.welcome::after {content:'';position:absolute;bottom:0;left:clamp(24px,4vw,48px);height:3px;width:44px;background:var(--gold);}
-.welcome h1 {font-family:var(--font-sans);font-size:clamp(1.8rem,3vw,2.75rem);letter-spacing:-.045em;}
-.welcome p {font-size:.9rem;font-weight:450;}
+.welcome h1 {
+  margin: 0 0 0.25rem;
+  color: #ffffff;
+  font-family: var(--font-serif);
+  font-size: clamp(1.35rem, 2.1vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.welcome p {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.45;
+  color: #d7e8f4;
+}
+
+.welcome-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: #ffffff;
+  color: var(--navy, #003672);
+  padding: 0.65rem 1.1rem;
+  border-radius: var(--radius-md, 8px);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background var(--motion-fast) ease, transform var(--motion-fast) ease;
+
+  &:hover {
+    background: var(--blue-soft, #e3effd);
+    transform: translateY(-1px);
+  }
+}
+
+@media (max-width: 640px) {
+  .welcome-cta {
+    width: 100%;
+    justify-content: center;
+  }
+}

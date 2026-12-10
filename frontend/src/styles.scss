@@ -147,6 +147,10 @@
   color: var(--navy) !important;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 * {
   box-sizing: border-box;
 }

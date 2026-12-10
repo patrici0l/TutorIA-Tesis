@@ -26,14 +26,18 @@ describe('InicioComponent', () => {
   });
   afterEach(() => http.verify());
 
-  it('ofrece práctica al estudiante sin mostrar diagnósticos técnicos', async () => {
+  it('ofrece práctica y materias reales al estudiante sin mostrar diagnósticos técnicos', async () => {
     user.set({ rol: 'student' });
     const fixture = TestBed.createComponent(InicioComponent);
     await fixture.whenStable();
     http.expectNone('/api/v1/health');
     http.expectOne(r => r.url.endsWith('/assignments') && r.params.get('pending') === 'true').flush({items: [], total: 0});
     http.expectOne(r => r.url.endsWith('/attempts')).flush({items: [], total: 0, best_score: null});
+    http.expectOne('/api/v1/learning/courses').flush([{ id: 'c1', course: 'probabilidad', teacher: 'Docente' }]);
+    await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('a[href="/practica"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('a[href^="/solicitar"]')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('probabilidad');
     expect(fixture.nativeElement.querySelector('a[href="/documentos"]')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Hito 01');
   });

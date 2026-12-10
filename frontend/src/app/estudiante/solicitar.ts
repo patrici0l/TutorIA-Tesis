@@ -113,10 +113,15 @@ export class StudentContentComponent {
   accessId = this.route?.snapshot.queryParamMap.get('materia') ?? '';
   topic = '';
   objective = '';
-  kind: ResourceType = this.route?.snapshot.queryParamMap.get('tipo') === 'QUIZ' ? 'QUIZ' : 'EXPLANATION';
+  kind: ResourceType = this.initialKind(this.route?.snapshot.queryParamMap.get('tipo'));
   difficulty: Difficulty = 'basic';
   answer = '';
   questionCount = 3;
+
+  private initialKind(raw: string | null | undefined): ResourceType {
+    const allowed: ResourceType[] = ['EXPLANATION', 'EXAMPLE', 'EXERCISE', 'QUIZ', 'HINT', 'FEEDBACK'];
+    return allowed.includes(raw as ResourceType) ? (raw as ResourceType) : 'EXPLANATION';
+  }
 
   readonly statuses: Record<RequestStatus, string> = {
     prepared: 'Listo para generar',

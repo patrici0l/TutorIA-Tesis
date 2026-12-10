@@ -1,6 +1,7 @@
 @if (auth.user()?.rol === 'teacher' || auth.user()?.rol === 'admin') {
-  <a routerLink="/inicio">← Volver al inicio</a>
-  <header class="page-heading"><h1>Simulación de perfiles por clase</h1>
+  <header class="page-heading">
+    <span class="eyebrow">SIMULACIÓN DOCENTE</span>
+    <h1 class="font-serif">Simulación de perfiles por clase</h1>
     <p>Prueba una actividad para tu grupo o para un estudiante. La selección es hipotética y conserva el perfil académico original.</p>
   </header>
   <section class="panel">

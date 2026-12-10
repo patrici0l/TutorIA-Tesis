@@ -63,6 +63,7 @@ describe('Navegación superior', () => {
     expect(fixture.componentInstance.items().map((item) => item.path)).toEqual([
       '/inicio',
       '/materias',
+      '/solicitar',
       '/actividades',
       '/practica',
       '/historial',
