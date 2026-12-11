@@ -1,3 +1,5 @@
+import { PaginadorComponent } from '../compartido/actividades/paginador';
+import { MathTextDirective } from '../compartido/texto-matematico.directive';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { DatePipe } from '@angular/common';
@@ -35,7 +37,7 @@ type RequestStatus = 'prepared' | 'generating' | 'succeeded' | 'failed';
 
 @Component({
   selector: 'app-student-content',
-  imports: [FormsModule, DatePipe, ResourceViewComponent],
+  imports: [PaginadorComponent, MathTextDirective, FormsModule, DatePipe, ResourceViewComponent],
   templateUrl: './solicitar.html',
   styleUrls: ['./solicitar.scss', './solicitar-detalle.scss'],
 })
@@ -183,7 +185,7 @@ export class StudentContentComponent {
     this.historyError.set(false);
     this.historyLoading.set(true);
     this.http
-      .get<HistoryPage>('/api/v1/learning/history', { params: { offset } })
+      .get<HistoryPage>('/api/v1/learning/history', { params: { offset, limit: 5 } })
       .pipe(
         takeUntilDestroyed(this.destroy),
         finalize(() => this.historyLoading.set(false)),
@@ -194,7 +196,10 @@ export class StudentContentComponent {
       });
   }
 
+  readonly sourceOffset = signal(0);
+
   reset() {
+    this.sourceOffset.set(0);
     this.prepared.set(null);
     this.resource.set(null);
     this.sent.set(false);

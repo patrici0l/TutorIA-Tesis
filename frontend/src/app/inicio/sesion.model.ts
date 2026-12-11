@@ -12,4 +12,5 @@ export interface User {
 export interface SessionResponse {
   user: User;
   auth_mode: 'mock' | 'cas';
+  accounts?: boolean;
 }

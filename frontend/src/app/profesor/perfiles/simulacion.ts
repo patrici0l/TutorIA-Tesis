@@ -1,16 +1,21 @@
-import { Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { PaginadorComponent } from '../../compartido/actividades/paginador';
+import { MathTextDirective } from '../../compartido/texto-matematico.directive';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../inicio/sesion.service';
+import { ProfilesComponent } from './perfiles';
 
 @Component({
   selector: 'app-class-simulation',
-  imports: [FormsModule, RouterLink],
+  imports: [PaginadorComponent, MathTextDirective, FormsModule, RouterLink, ProfilesComponent],
   templateUrl: './simulacion.html',
-  styleUrl: './simulacion.scss'
+  styleUrl: './simulacion.scss',
 })
-export class ClassSimulationComponent {
+export class ClassSimulationComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
+  readonly activeTab = signal<'profiles' | 'simulation'>('profiles');
   readonly students = signal<{email: string; group: string; nombre: string; apellido: string}[]>([]);
   readonly rosterStatus = signal<'loading' | 'ready' | 'error' | 'unavailable'>('loading');
   group: 'G3' | 'G24' = 'G3';
@@ -28,6 +33,9 @@ export class ClassSimulationComponent {
   ] as const;
 
   ngOnInit() {
+    if (this.route.snapshot.queryParamMap.get('tab') === 'simulation') {
+      this.activeTab.set('simulation');
+    }
     if (this.auth.mode() === 'mock' && ['teacher', 'admin'].includes(this.auth.user()?.rol ?? '')) {
       this.loadStudents();
     }
@@ -47,10 +55,15 @@ export class ClassSimulationComponent {
       }
     });
   }
-  resetRecipient() {
-    this.query = '';
+  studentOffset = 0;
+  changeStudentPage(offset: number) {
+    this.studentOffset = offset;
     this.student = '';
     this.preview = false;
+  }
+  resetRecipient() {
+    this.query = '';
+    this.changeStudentPage(0);
   }
   get matches() {
     const normalize = (value: string) => value.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');

@@ -1,3 +1,5 @@
+import { PaginadorComponent } from '../../compartido/actividades/paginador';
+import { MathTextDirective } from '../../compartido/texto-matematico.directive';
 import { ViewAttention } from '../../compartido/atencion-vista.service';
 // Muestra fragmentos y referencias del documento seleccionado con paginación.
 import {
@@ -16,6 +18,7 @@ import { DOCUMENT_PAGE_SIZE, DocumentChunk } from './documentos.model';
 import { DocumentService } from './documentos.service';
 
 @Component({
+  imports: [PaginadorComponent,MathTextDirective],
   selector: 'app-document-chunks',
   templateUrl: './fragmentos.html',
   styleUrl: './fragmentos.scss',

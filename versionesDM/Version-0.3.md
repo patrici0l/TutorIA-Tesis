@@ -1,8 +1,21 @@
-# Versión 0.3 — avance local
+# Versión 0.3 — cierre técnico local
 
-19/11/2026. Rama `feature/v0.3-ejemplos-pistas`, basada en `362334c`.
-Este avance no declara cerrada la v0.3. Jefferson continuará sus cambios en otras
-ramas; antes de unirlos corresponde revisar posibles cruces.
+Actualizado: 10/12/2026 (migración `0020_activities_and_llm_pool`).
+**Cierre técnico local verificado.** La aceptación del piloto académico y la validación del acceso universitario siguen pendientes.
+
+## Evidencia para el tutor · 10 de diciembre de 2026
+
+El recorrido automatizado utilizó un docente, dos estudiantes sintéticos del paralelo G3 y una base PostgreSQL temporal.
+
+| Paso | Resultado observado |
+|---|---|
+| Cambiar de cuenta | En Chromium, a 1280 y 390 px, cerrar sesión y pulsar Atrás devolvió al ingreso. La segunda cuenta mostró su correo y su historial. El enlace a la actividad privada de la primera estudiante quedó inaccesible desde la segunda. |
+| Resolver y guardar | Al terminar las tres preguntas, la primera estudiante vio «Resultado pendiente de guardar». Al pulsar «Guardar resultado» recibió la confirmación. El segundo estudiante conservó cero intentos. |
+| Cerrar la actividad del paralelo | Con una sola estudiante visible por el filtro, «Cerrar actividad para G3» mostró el total de dos estudiantes y el desglose de la última actualización del seguimiento: uno con entrega y uno pendiente. Tras confirmar, ambos vieron la actividad cerrada. Sus intentos guardados siguieron siendo uno y cero, respectivamente. |
+
+En la verificación final compiló Angular y pasaron 193 pruebas unitarias del frontend en 35 archivos y cuatro recorridos de navegador en Chromium. El recorrido de actividades usó una práctica local de derivadas. La generación con modelos reales se evaluará en el piloto.
+
+[Evidencia automatizada](../frontend/e2e/cuentas-piloto.spec.ts) · [Ejecución del piloto local](../infraestructura/scripts/validar-cuentas-piloto.py) · [Rúbrica de aceptación](Rubrica-versiones.md)
 
 ## Actualización local del 25 de noviembre
 
@@ -141,19 +154,14 @@ acceso y solicitud del estudiante con recuperación E5 real y retirada. La muest
 sintética prueba el circuito técnico, no representa ni valida una publicación académica.
 Se revisaron capturas de escritorio y móvil. No se hicieron llamadas generativas.
 
-## Pendiente
+## Pendientes para la aceptación
 
-Login institucional y despliegue se revisarán con el tutor. Continúan pendientes los
-acuerdos ADAPTIA, vinculación del perfil del estudiante y matrícula institucional, ejecuciones
-comparables de tres modelos, selección y aceptación del corpus externo y piloto de ambas
-asignaturas. Falta el selector experimental entre fuentes docentes y docentes más externas;
-por ahora RAG usa todas las fuentes propias habilitadas de la materia. OpenAlex y
-Wolfram Alpha no están integrados. CORE permite buscar fichas e incorporar el original
-adjuntado por el docente; la descarga automática de texto completo no está implementada.
-La aceptación docente de v0.2 sigue separada del cierre técnico marcado en Git.
+- **Piloto académico.** El equipo y el tutor deben observar a un docente y a estudiantes completar el recorrido sin ayuda, registrar dificultades y acordar la aceptación. Con el corpus autorizado, queda ejecutar la comparación de tres modelos en dos asignaturas y revisar los seis tipos de recurso en las tres condiciones de fuentes. El protocolo recoge los casos y las mediciones de calidad, tiempo, tokens y costo disponible. [Protocolo del piloto](../docs/piloto-v03/README.md)
+- **Acceso universitario.** Queda para un hito futuro sujeto a la aprobación del despliegue y a la autorización de TI para usar identidades de prueba. Una vez disponibles el servidor, el protocolo y los atributos oficiales, se deberá validar el ingreso de docente y estudiante, los roles, la caducidad y el cierre de sesión con el servicio institucional. El piloto local puede continuar con las cuentas sintéticas.
 
-Instalación local del 23 de noviembre: imágenes Docker reconstruidas; interfaz,
-API, PostgreSQL y pgvector saludables en localhost:4200. Respaldo previo completo
-verificado mediante restauración temporal. No se requirieron migraciones nuevas.
-La ejecución nativa de Angular que ocupaba 4200 se detuvo para dejar una sola
-interfaz local. Los comandos nativos del README siguen disponibles.
+## Cierre técnico v0.3 — Pool multi-API, entregas ampliadas y perfiles
+
+- **Pool multi-API y selector docente (`0020_activities_and_llm_pool`):** soporte en backend `.env` para múltiples claves/cuentas (`GEMINI_API_KEYS`, `OPENAI_API_KEYS`, `ANTHROPIC_API_KEYS` con alias opcionales `alias:clave`), desbloqueo de OpenAI y Claude bajo `LLM_PAID_USAGE_CONFIRMED=true`, rotación automática por cuota/cooldown, endpoint `GET /api/v1/content/providers` y selector opcional en **Recursos**.
+- **Actividades ampliadas y seguimiento por paralelo (`0020_activities_and_llm_pool`):** límite configurable de intentos (`max_attempts` 1..50 o ilimitado), captura real de entregas en quizzes IA (calificados en servidor), respuestas escritas (`EXERCISE`, `HINT`, `FEEDBACK`) y confirmación de lectura (`EXPLANATION`, `EXAMPLE`) vía `POST /api/v1/practice/assignments/{id}/submit`, vista agrupada por lote/paralelo (`batch_id`, `target_group`), cambio de estado grupal y copia directa de enlace.
+- **Perfiles y UX unificados:** `/perfiles` reúne en pestañas **Perfiles de aprendizaje** y **Simulación por clase (G3 / G24)**; accesos directos entre **Mis recursos → Asignar** y mejoras de flujo docente/estudiante.
+- **Verificación técnica (`10/12/2026`):** `613` unitarias backend (`pytest`, 1 omitida), Ruff sin errores en los módulos editados, `193` unitarias frontend (`35` archivos) y compilación `ng build` correcta (`0020_activities_and_llm_pool (head)`).

@@ -57,13 +57,17 @@
             {{
               detail.resource?.resource_type === 'QUIZ'
                 ? 'Quiz interactivo'
-                : 'Material de estudio'
-            }}: <strong>{{ detail.resource?.title }}</strong
+                : ['EXERCISE', 'HINT', 'FEEDBACK'].includes(detail.resource?.resource_type ?? '')
+                  ? 'Actividad con entrega escrita'
+                  : 'Material de estudio'
+            }}: <strong [appMathText]="detail.resource?.title"></strong
             >.
             {{
               detail.resource?.resource_type === 'QUIZ'
-                ? 'El estudiante elegirá sus respuestas y después verá las explicaciones. Autoevaluación de sesión, sin entrega guardada.'
-                : 'Se comparte con sus fuentes y soluciones, sin calificación automática.'
+                ? 'El estudiante responderá el cuestionario y se registrarán su calificación y elecciones.'
+                : ['EXERCISE', 'HINT', 'FEEDBACK'].includes(detail.resource?.resource_type ?? '')
+                  ? 'El estudiante enviará su respuesta escrita para revisión y quedará registrada en su historial.'
+                  : 'Se comparte con sus fuentes y soluciones, sin calificación automática; el estudiante podrá marcar su lectura como completada.'
             }}
           </p>
         }
@@ -88,8 +92,9 @@
             "
             notFoundText="No hay contenido con ese nombre"
           >
+            <ng-template ng-label-tmp let-option="item"><span [appMathText]="option.label"></span></ng-template>
             <ng-template ng-option-tmp let-option="item"
-              ><span>{{ option.label }}</span
+              ><span [appMathText]="option.label"></span
               ><small class="content-kind">{{ option.kind }}</small></ng-template
             >
           </ng-select></label
@@ -128,6 +133,21 @@
           La cuenta debe haber iniciado sesión antes.
         </p>
         }
+        <label
+          >Límite de intentos (opcional)
+          <input
+            name="maxAttempts"
+            type="number"
+            min="1"
+            max="50"
+            step="1"
+            [(ngModel)]="maxAttempts"
+            placeholder="Sin límite"
+            aria-describedby="max-attempts-help"
+        /></label>
+        <p id="max-attempts-help" class="help form-note">
+          Déjalo vacío para permitir intentos ilimitados, o indica entre 1 y 50.
+        </p>
         <label class="instructions-field"
           >Instrucciones (opcional)
           <textarea
@@ -142,10 +162,11 @@
       @if (recipients().length) {
         <section aria-labelledby="delivery-review">
           <h3 id="delivery-review" tabindex="-1">Confirmar entrega</h3>
-          <p><strong>{{ title }}</strong> · {{ selectedResource() && version === 'resource-v1' ? (selectedResource()?.course || 'Asignatura sin registrar') : 'Cálculo Diferencial' }} · {{ group || 'Entrega individual' }}</p>
-          <p>{{ contentLabel }}</p>
+          <p><strong [appMathText]="title"></strong> · {{ selectedResource() && version === 'resource-v1' ? (selectedResource()?.course || 'Asignatura sin registrar') : 'Cálculo Diferencial' }} · {{ group || 'Entrega individual' }}</p>
+          <p [appMathText]="contentLabel"></p>
           <p>Destinatarios ({{ recipients().length }})</p>
-          <ul>@for (person of recipients(); track person.id) { <li>{{ person.name }} · {{ person.email }}</li> }</ul>
+          <ul>@for (person of recipients().slice(recipientOffset(), recipientOffset() + 5); track person.id) { <li>{{ person.name }} · {{ person.email }}</li> }</ul>
+          <app-paginador label="Páginas de destinatarios" [offset]="recipientOffset()" [total]="recipients().length" (move)="recipientOffset.set($event)" />
           <button type="button" (click)="create()" [disabled]="saving()">Confirmar entrega</button>
           <button type="button" class="secondary" (click)="recipients.set([])" [disabled]="saving()">Cancelar</button>
         </section>
@@ -194,7 +215,7 @@
       <p class="message error" role="alert">{{ error() }}</p>
     }
     @if (statusSuccess()) {
-      <p class="message" role="status">{{ statusSuccess() }}</p>
+      <p class="message" role="status" [appMathText]="statusSuccess()"></p>
     }
     @if (page(); as results) {
       <div class="activity-filters">
@@ -228,10 +249,159 @@
           Limpiar filtros
         </button>
       </div>
+      <div class="tracking-mode-bar" role="group" aria-label="Modo de seguimiento">
+        <button
+          type="button"
+          class="secondary"
+          [attr.aria-pressed]="trackingMode() === 'individual'"
+          (click)="switchTrackingMode('individual')"
+        >
+          Individual
+        </button>
+        <button
+          type="button"
+          class="secondary"
+          [attr.aria-pressed]="trackingMode() === 'grouped'"
+          (click)="switchTrackingMode('grouped')"
+        >
+          Por grupo / paralelo ({{ groupedBatches().length }})
+        </button>
+      </div>
+      @if (pendingBatchChange(); as batchChange) {
+        <section class="confirmation batch-confirm" aria-label="Confirmar cambio de grupo">
+          <p>
+            ¿{{ batchChange.status === 'closed' ? 'Cerrar' : 'Reabrir' }} la actividad <strong [appMathText]="batchChange.title"></strong>
+            para {{ batchChange.total }} {{ batchChange.total === 1 ? 'estudiante' : 'estudiantes' }}
+            @if (batchChange.targetGroup) { del paralelo <strong>{{ batchChange.targetGroup }}</strong> }?
+          </p>
+          @if (batchChange.status === 'closed') {
+            <p>Según la última actualización del seguimiento:</p>
+            <ul>
+              <li>Con entrega: <strong>{{ batchChange.completed }}</strong></li>
+              <li>Pendientes: <strong>{{ batchChange.total - batchChange.completed }}</strong></li>
+            </ul>
+            <p>Se conservarán los resultados guardados. El cierre impedirá nuevos intentos.</p>
+          }
+          <div class="buttons">
+            <button type="button" (click)="confirmBatchStatus()" [disabled]="changing()">
+              {{ changing() ? 'Guardando…' : (batchChange.status === 'closed' ? 'Confirmar cierre' : 'Confirmar reapertura') }}
+            </button>
+            <button type="button" class="secondary" (click)="pendingBatchChange.set(null)" [disabled]="changing()">
+              Cancelar
+            </button>
+          </div>
+          @if (statusError()) {
+            <p role="alert">{{ statusError() }}</p>
+          }
+        </section>
+      }
       <p class="help" role="status">
         {{ filtered().length }} de {{ results.items.length }} actividades de esta página. Abre una
-        fila para consultar sus detalles.
+        fila para consultar sus detalles y respuestas.
       </p>
+      @if (trackingMode() === 'grouped') {
+        <div class="batch-list">
+          @for (batch of groupedBatches(); track batch.batchId) {
+            <article class="panel batch-card">
+              <div class="batch-header">
+                <div>
+                  <h3 [appMathText]="batch.title"></h3>
+                  <p class="help">
+                    {{ batch.targetGroup ? 'Paralelo ' + batch.targetGroup : 'Entrega individual' }}
+                    · {{ contentTypeLabel(batch.items[0]) }}
+                    · {{ batch.createdAt | date: 'dd/MM/yyyy' }}
+                    @if (batch.maxAttempts != null) { · Límite {{ batch.maxAttempts }} intentos }
+                  </p>
+                </div>
+                @if (batch.canBatchUpdate && batch.uniformStatus) {
+                  <div class="buttons">
+                    @if (batch.uniformStatus === 'open') {
+                      <button
+                        type="button"
+                        class="secondary"
+                        [disabled]="changing()"
+                        (click)="requestBatchStatus(batch.batchId, batch.title, batch.targetGroup, 'closed', 'open')"
+                      >
+                        Cerrar actividad{{ batch.targetGroup ? ' para ' + batch.targetGroup : '' }}
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="secondary"
+                        [disabled]="changing()"
+                        (click)="requestBatchStatus(batch.batchId, batch.title, batch.targetGroup, 'open', batch.uniformStatus)"
+                      >
+                        Reabrir actividad{{ batch.targetGroup ? ' para ' + batch.targetGroup : '' }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+              <p class="help">Visibles: {{ batch.items.length }} de {{ batch.totalCount }} destinatarios del lote completo.</p>
+              <div class="batch-metrics">
+                <span><strong>{{ batch.completedCount }}/{{ batch.totalCount }}</strong> con entrega ({{ batch.progressPct }}%)</span>
+                <span><strong>{{ batch.totalAttempts }}</strong> intentos acumulados</span>
+                @if (batch.avgScore !== null) {
+                  <span>Promedio mejor nota: <strong>{{ batch.avgScore }}</strong>{{ batch.maxScore ? ' / ' + batch.maxScore : '' }}</span>
+                }
+              </div>
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Estudiante</th>
+                      <th>Estado</th>
+                      <th>Intentos</th>
+                      <th>Resultado</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (studentRow of batch.items; track studentRow.id) {
+                      <tr [class.selected-row]="selectedId() === studentRow.id">
+                        <td>
+                          <strong>{{ studentRow.student_name || studentRow.student_email }}</strong>
+                          @if (studentRow.student_name) { <small>{{ studentRow.student_email }}</small> }
+                        </td>
+                        <td>
+                          <span class="status-pill" [class.open]="studentRow.status === 'open'">{{
+                            statusLabels[studentRow.status]
+                          }}</span>
+                        </td>
+                        <td>
+                          {{ studentRow.attempts }}{{ studentRow.max_attempts != null ? ' / ' + studentRow.max_attempts : '' }}
+                        </td>
+                        <td>
+                          @if (studentRow.best_score !== null && studentRow.best_score !== undefined) {
+                            {{ studentRow.best_score }}{{ studentRow.max_score ? ' / ' + studentRow.max_score : '' }}
+                          } @else if (studentRow.completed || studentRow.attempts > 0) {
+                            {{ isMaterialOnly(studentRow) ? 'Leído / completado' : 'Entregado' }}
+                          } @else {
+                            Pendiente
+                          }
+                        </td>
+                        <td class="action-cell">
+                          <button type="button" class="secondary" (click)="copyLink(studentRow)">
+                            {{ copiedId() === studentRow.id ? 'Copiado ✓' : 'Copiar enlace' }}
+                          </button>
+                          <button type="button" class="secondary" (click)="selectActivity(studentRow.id)">
+                            {{ selectedId() === studentRow.id ? 'Ocultar' : 'Ver detalle' }}
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          } @empty {
+            <div class="panel empty-state">
+              <h3>Sin grupos para mostrar</h3>
+              <p>Cambia los filtros o asigna una actividad a un paralelo o estudiante.</p>
+            </div>
+          }
+        </div>
+      } @else {
       <div
         class="table-scroll"
         tabindex="0"
@@ -244,7 +414,7 @@
               <th>Actividad / estudiante</th>
               <th>Estado</th>
               <th>Contenido</th>
-              <th>Intentos</th>
+              <th>Intentos / nota</th>
               <th>Fecha</th>
               <th>Detalle</th>
             </tr>
@@ -253,26 +423,36 @@
             @for (item of filtered(); track item.id) {
               <tr [class.selected-row]="selectedId() === item.id">
                 <td>
-                  <strong>{{ item.title }}</strong
-                  ><small>{{ item.student_email }}</small>
+                  <strong [appMathText]="item.title"></strong
+                  ><small
+                    >{{ item.student_name ? item.student_name + ' · ' : '' }}{{ item.student_email
+                    }}{{ item.target_group ? ' · ' + item.target_group : '' }}</small
+                  >
                 </td>
                 <td>
                   <span class="status-pill" [class.open]="item.status === 'open'">{{
                     statusLabels[item.status]
                   }}</span>
                 </td>
+                <td>{{ contentTypeLabel(item) }}</td>
                 <td>
-                  {{
-                    item.resource_type === 'QUIZ'
-                      ? 'Quiz interactivo'
-                      : item.resource_id
-                        ? 'Material de estudio'
-                        : 'Ejercicios'
-                  }}
+                  {{ item.attempts }}{{ item.max_attempts != null ? ' / ' + item.max_attempts : '' }}
+                  @if (item.best_score !== null && item.best_score !== undefined) {
+                    <small>Mejor: {{ item.best_score }}{{ item.max_score ? ' / ' + item.max_score : '' }}</small>
+                  } @else if (item.completed) {
+                    <small>{{ isMaterialOnly(item) ? 'Leído' : 'Entregado' }}</small>
+                  }
                 </td>
-                <td>{{ item.resource_id ? 'No aplica' : item.attempts }}</td>
                 <td>{{ item.created_at | date: 'dd/MM/yyyy' }}</td>
-                <td>
+                <td class="action-cell">
+                  <button
+                    class="secondary"
+                    type="button"
+                    (click)="copyLink(item)"
+                    [attr.aria-label]="'Copiar enlace de ' + item.title"
+                  >
+                    {{ copiedId() === item.id ? 'Copiado ✓' : 'Copiar enlace' }}
+                  </button>
                   <button
                     class="secondary"
                     type="button"
@@ -294,6 +474,8 @@
           </tbody>
         </table>
       </div>
+      }
+      <app-paginador label="Páginas de actividades" [offset]="results.offset" [limit]="results.limit" [total]="results.total" [busy]="loading() || saving() || changing()" (move)="load($event)" />
       @for (item of filtered(); track item.id) {
         @if (selectedId() === item.id) {
           <section class="selected-detail" aria-label="Detalle de la actividad">
@@ -319,17 +501,54 @@
             @if (detailTab() === 'results') {
               <p>
                 {{
-                  item.resource_id
-                    ? item.resource_type === 'QUIZ'
-                      ? 'Autoevaluación: el resultado se muestra en la sesión del estudiante y no se guarda como entrega.'
-                      : 'Material de estudio sin calificación automática.'
-                    : 'Intentos registrados: ' + item.attempts
+                  isMaterialOnly(item)
+                    ? 'Material de estudio sin calificación automática. Registros de lectura: ' + item.attempts
+                    : 'Entregas registradas: ' + item.attempts + (item.max_attempts != null ? ' de ' + item.max_attempts : '')
                 }}
               </p>
               <p>
                 Mejor puntuación:
-                {{ item.best_score === null ? 'Sin dato registrado' : item.best_score }}
+                {{
+                  item.best_score === null || item.best_score === undefined
+                    ? 'Sin nota numérica'
+                    : item.best_score + (item.max_score ? ' de ' + item.max_score : '')
+                }}
               </p>
+              @if (detailLoading()) {
+                <p role="status">Cargando detalle de respuestas…</p>
+              } @else if (selectedDetail(); as full) {
+                @if (full.submissions?.length) {
+                  <ul class="teacher-submissions">
+                    @for (sub of full.submissions!.slice(submissionOffset(), submissionOffset() + 5); track sub.id; let idx = $index) {
+                      <li>
+                        <div class="sub-head">
+                          <strong>Entrega #{{ full.submissions!.length - submissionOffset() - idx }}</strong>
+                          <span>{{ sub.created_at | date: 'dd/MM/yyyy HH:mm' }}</span>
+                          @if (sub.score !== null && sub.max_score !== null) {
+                            <span class="status-pill open">{{ sub.score }} / {{ sub.max_score }}</span>
+                          }
+                        </div>
+                        @if (sub.response_text) {
+                          <blockquote class="student-quote" [appMathText]="sub.response_text"></blockquote>
+                        }
+                        @if (sub.answers?.length) {
+                          <ul class="answer-breakdown">
+                            @for (choice of sub.answers!; track $index; let qIdx = $index) {
+                              <li [appMathText]="answerLabel(full, sub.source, qIdx, choice)"></li>
+                            }
+                          </ul>
+                        }
+                        @if (!sub.response_text && !sub.answers?.length) {
+                          <p class="help">Material marcado como completado por el estudiante.</p>
+                        }
+                      </li>
+                    }
+                  </ul>
+                  <app-paginador label="Páginas de entregas" [offset]="submissionOffset()" [total]="full.submissions!.length" (move)="submissionOffset.set($event)" />
+                } @else {
+                  <p class="help">El estudiante aún no registra entregas en esta actividad.</p>
+                }
+              }
             } @else {
               <app-assignment-card [item]="item" [showRecipient]="true">
                 <div class="buttons">
@@ -412,24 +631,7 @@
           <p>Elige un recurso guardado o completa el formulario con un bloque de ejercicios.</p>
         </div>
       }
-      @if (results.total > results.limit) {
-        <div class="buttons">
-          <button
-            (click)="load(results.offset - results.limit)"
-            [disabled]="loading() || saving() || changing() || results.offset === 0"
-          >
-            Más recientes
-          </button>
-          <button
-            (click)="load(results.offset + results.limit)"
-            [disabled]="
-              loading() || saving() || changing() || results.offset + results.limit >= results.total
-            "
-          >
-            Anteriores
-          </button>
-        </div>
-      }
+      
     }
   </section>
 </div>

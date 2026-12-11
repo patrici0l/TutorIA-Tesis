@@ -1,3 +1,5 @@
+import { PaginadorComponent } from '../../compartido/actividades/paginador';
+import { MathTextDirective } from '../../compartido/texto-matematico.directive';
 import { NgSelectComponent, NgOptionTemplateDirective } from '@ng-select/ng-select';
 import { CourseCatalogService, CourseOption } from '../documentos/asignaturas.service';
 // Separa preparación revisable, envío único e historial para evitar generaciones duplicadas.
@@ -31,13 +33,15 @@ import {
   PreparationResponse,
   ResourceType,
 } from '../../compartido/recursos/recursos.model';
-import { PreparationService } from './recursos.service';
+import { PreparationService, ProvidersStatusResponse } from './recursos.service';
 import { ProfileService } from '../perfiles/perfiles.service';
 import { ProfilePage, ProfileSummary } from '../perfiles/perfiles.model';
 
 @Component({
   selector: 'app-resource-preparation',
   imports: [
+    PaginadorComponent,
+    MathTextDirective,
     FormsModule,
     NgSelectComponent,
     NgOptionTemplateDirective,
@@ -65,6 +69,17 @@ export class PreparationComponent implements OnInit {
   classScenario?: ClassScenario;
   private openScenarioOnLoad = false;
   readonly comparison = signal<ComparisonCase[]>([]);
+  readonly providersState = signal<ProvidersStatusResponse | null>(null);
+  readonly providersLoading = signal(false);
+  readonly providersError = signal('');
+  readonly providerPanelOpen = signal(false);
+  selectedSlot = 'auto';
+  selectedModel = '';
+  readonly selectedSlotInfo = computed(() => {
+    const state = this.providersState();
+    if (!state || this.selectedSlot === 'auto') return null;
+    return state.slots.find((slot) => slot.alias === this.selectedSlot) ?? null;
+  });
   readonly scopeLabels = { direct: 'Sin documentos', teacher: 'Solo material docente', teacher_wikipedia: 'Material docente y Wikipedia' };
   ngOnInit() {
     const params = this.route.snapshot.queryParamMap;
@@ -144,6 +159,7 @@ export class PreparationComponent implements OnInit {
     });
   }
   @ViewChild(ResourceHistoryComponent) private history!: ResourceHistoryComponent;
+  private historyDirty = false;
   readonly workspaceMode = signal<'create' | 'saved'>('create');
   readonly editing = signal(true);
   readonly profileMessage = signal('');
@@ -173,7 +189,10 @@ export class PreparationComponent implements OnInit {
   }
   showSaved() {
     this.workspaceMode.set('saved');
-    if (!this.history.page()) this.history.load();
+    if (!this.history.page() || this.historyDirty) {
+      this.historyDirty = false;
+      this.history.load();
+    }
     this.attention.reveal('history-title');
   }
   showResult() {
@@ -365,6 +384,46 @@ export class PreparationComponent implements OnInit {
   description() {
     return this.resources.find((item) => item.value === this.resourceType)?.description;
   }
+  toggleProvidersPanel() {
+    const next = !this.providerPanelOpen();
+    this.providerPanelOpen.set(next);
+    if (next && !this.providersState() && !this.providersLoading()) {
+      this.loadProviders();
+    }
+  }
+  loadProviders() {
+    if (this.providersLoading()) return;
+    this.providersLoading.set(true);
+    this.providersError.set('');
+    this.service
+      .providers()
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (state) => {
+          this.providersState.set(state);
+          this.providersLoading.set(false);
+          if (
+            this.selectedSlot !== 'auto' &&
+            !state.slots.some((slot) => slot.alias === this.selectedSlot && slot.enabled)
+          ) {
+            this.selectedSlot = 'auto';
+            this.selectedModel = '';
+          }
+        },
+        error: () => {
+          this.providersError.set('No se pudo consultar la lista de cuentas de IA.');
+          this.providersLoading.set(false);
+        },
+      });
+  }
+  onSlotChange(alias: string) {
+    this.selectedSlot = alias;
+    this.selectedModel = '';
+  }
+  selectedSlotSummary() {
+    if (this.selectedSlot === 'auto') return 'Automático (rotación entre cuentas)';
+    return this.selectedSlotInfo()?.label ?? this.selectedSlot;
+  }
   generate() {
     const prepared = this.result();
     if (!prepared || this.generating() || this.sent() || !this.canPrepare()) return;
@@ -379,20 +438,28 @@ export class PreparationComponent implements OnInit {
     this.attention.reveal('generation-feedback');
     this.error.set('');
     this.service
-      .generate(prepared.id)
+      .generate(
+        prepared.id,
+        this.selectedSlot !== 'auto' ? this.selectedSlot : undefined,
+        this.selectedSlot !== 'auto' && this.selectedModel ? this.selectedModel : undefined,
+      )
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (response) => {
           this.generation.set(response);
           this.generating.set(false);
+          this.historyDirty = true;
           this.quotaRefresh.update((value) => value + 1);
+          if (this.providerPanelOpen()) this.loadProviders();
           this.attention.reveal(response.resource ? 'generated-title' : 'generation-feedback');
         },
         error: (error: HttpErrorResponse) => {
           this.generating.set(false);
           this.quotaRefresh.update((value) => value + 1);
+          if (this.providerPanelOpen()) this.loadProviders();
           // Estos rechazos ocurren antes de reservar; permiten otro envío de la preparación.
           if ([401, 403, 429, 503].includes(error.status)) this.sent.set(false);
+          else this.historyDirty = true;
           this.error.set(
             typeof error.error?.detail === 'string'
               ? error.error.detail
@@ -457,6 +524,7 @@ export class PreparationComponent implements OnInit {
         next: (response) => {
           this.generation.set(null);
           this.sent.set(false);
+          this.historyDirty = true;
           this.sourceOffset.set(0);
           this.result.set(response);
           this.loading.set(false);

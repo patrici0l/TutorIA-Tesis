@@ -89,7 +89,7 @@
       </div>
     }
 
-    @if (auth.mode() === 'mock') {
+    @if (auth.mode() === 'mock' && !auth.accounts?.()) {
       <p class="demo-banner">
         <strong>Cuenta de demostración:</strong> Estás usando la cuenta de demostración compartida
         del rol Estudiante. Sus solicitudes e historial son comunes a quienes entren con ese rol.
@@ -187,13 +187,11 @@
               </span>
             </div>
 
-            <h2 id="student-sources" class="font-serif" tabindex="-1">
-              {{ resource() ? (p.topic || 'Contenido generado') : 'Fuentes para ' + (p.topic || 'tu solicitud') }}
-            </h2>
+            <h2 id="student-sources" class="font-serif" tabindex="-1" [appMathText]="resource() ? (p.topic || 'Contenido generado') : 'Fuentes para ' + (p.topic || 'tu solicitud')"></h2>
 
             @if (p.learning_objective) {
               <p class="objective-quote">
-                <span class="objective-label">Tu consulta:</span> {{ p.learning_objective }}
+                <span class="objective-label">Tu consulta:</span> <span [appMathText]="p.learning_objective"></span>
               </p>
             }
           </div>
@@ -227,26 +225,27 @@
             <details class="sources-drawer">
               <summary>Fuentes consultadas ({{ p.sources?.length ?? 0 }})</summary>
               <div class="sources-list">
-                @for (s of p.sources ?? []; track s.citation_id) {
+                @for (s of (p.sources ?? []).slice(sourceOffset(), sourceOffset() + 5); track s.citation_id) {
                   <article class="source-card static">
                     <div class="source-head">
                       <span class="citation-pill">{{ s.citation_id }}</span>
-                      <strong class="source-title">{{ s.document_title }}</strong>
+                      <strong class="source-title" [appMathText]="s.document_title"></strong>
                       @if (sourceLocation(s); as loc) {
                         <span class="source-loc">{{ loc }}</span>
                       }
                     </div>
-                    <blockquote class="source-excerpt">{{ s.text }}</blockquote>
+                    <blockquote class="source-excerpt" [appMathText]="s.text"></blockquote>
                     <p class="source-origin"><strong>{{ s.external_source?.provider === 'core' ? 'CORE · original revisado por el profesor' : s.external_source?.provider === 'wikipedia_es' ? 'Wikipedia · versión revisada por el profesor' : 'Material del profesor' }}</strong>
                     @if (s.external_source; as origin) { <a [href]="origin.url" target="_blank" rel="noopener noreferrer">Consultar procedencia ↗</a> }</p>
                     @if (s.source_reference) {
-                      <p class="source-ref">{{ s.source_reference }}</p>
+                      <p class="source-ref" [appMathText]="s.source_reference"></p>
                     }
                   </article>
                 } @empty {
                   <p class="help">No se registraron fragmentos para esta solicitud.</p>
                 }
               </div>
+              <app-paginador label="Páginas de fuentes" [offset]="sourceOffset()" [total]="p.sources?.length ?? 0" (move)="sourceOffset.set($event)" />
             </details>
           } @else {
             @if (!busy() && message()) {
@@ -267,13 +266,13 @@
                     </p>
                   } @else if (quota()!.remaining < 1) {
                     <p>
-                      Se agotó el cupo compartido de hoy. Podrás retomar esta solicitud cuando se
-                      renueve.
+                      Se alcanzó el límite diario de solicitudes. Podrás retomar esta preparación
+                      cuando se renueve.
                     </p>
                   } @else {
                     <p class="help">
-                      Quedan {{ quota()!.remaining }} solicitudes en el cupo compartido. Generar
-                      consultará al proveedor de IA configurado.
+                      Quedan {{ quota()!.remaining }} envíos disponibles hoy. Generar consultará al
+                      proveedor de IA configurado.
                     </p>
                   }
                 </div>
@@ -305,26 +304,27 @@
               </p>
 
               <div class="sources-list">
-                @for (s of p.sources ?? []; track s.citation_id; let first = $first) {
+                @for (s of (p.sources ?? []).slice(sourceOffset(), sourceOffset() + 5); track s.citation_id; let first = $first) {
                   <details class="source-card" [open]="first">
                     <summary>
                       <span class="citation-pill">{{ s.citation_id }}</span>
-                      <span class="source-title">{{ s.document_title }}</span>
+                      <span class="source-title" [appMathText]="s.document_title"></span>
                       @if (sourceLocation(s); as loc) {
                         <span class="source-loc">{{ loc }}</span>
                       }
                     </summary>
-                    <blockquote class="source-excerpt">{{ s.text }}</blockquote>
+                    <blockquote class="source-excerpt" [appMathText]="s.text"></blockquote>
                     <p class="source-origin"><strong>{{ s.external_source?.provider === 'core' ? 'CORE · original revisado por el profesor' : s.external_source?.provider === 'wikipedia_es' ? 'Wikipedia · versión revisada por el profesor' : 'Material del profesor' }}</strong>
                     @if (s.external_source; as origin) { <a [href]="origin.url" target="_blank" rel="noopener noreferrer">Consultar procedencia ↗</a> }</p>
                     @if (s.source_reference) {
-                      <p class="source-ref">{{ s.source_reference }}</p>
+                      <p class="source-ref" [appMathText]="s.source_reference"></p>
                     }
                   </details>
                 } @empty {
                   <p class="help">No se encontraron fragmentos para esta solicitud.</p>
                 }
               </div>
+              <app-paginador label="Páginas de fuentes" [offset]="sourceOffset()" [total]="p.sources?.length ?? 0" (move)="sourceOffset.set($event)" />
             </div>
           }
         </section>
@@ -553,7 +553,7 @@
                 <li [class.active]="prepared()?.id === item.id">
                   <div class="history-item-body">
                     <div class="history-item-top">
-                      <strong class="history-topic">{{ item.topic }}</strong>
+                      <strong class="history-topic" [appMathText]="item.topic"></strong>
                       <span class="status-badge" [class]="'status-badge status-' + item.status">
                         {{ statuses[item.status] }}
                       </span>
@@ -569,35 +569,13 @@
                     (click)="open(item.id)"
                     [disabled]="busy()"
                   >
-                    Abrir<span class="sr-only"> {{ item.topic }}</span>
+                    Abrir<span class="sr-only" [appMathText]="item.topic"></span>
                   </button>
                 </li>
               }
             </ul>
+            <app-paginador label="Páginas de mis solicitudes" [offset]="h.offset ?? 0" [total]="h.total" [busy]="historyLoading() || busy()" (move)="loadHistory($event)" />
 
-            @if (h.total > (h.limit || 10)) {
-              <nav class="history-pagination" aria-label="Páginas del historial">
-                <button
-                  type="button"
-                  class="secondary compact-btn"
-                  (click)="loadHistory((h.offset ?? 0) - (h.limit || 10))"
-                  [disabled]="!(h.offset ?? 0) || historyLoading()"
-                >
-                  Anterior
-                </button>
-                <span>
-                  {{ (h.offset ?? 0) + 1 }}–{{ (h.offset ?? 0) + h.items.length }} de {{ h.total }}
-                </span>
-                <button
-                  type="button"
-                  class="secondary compact-btn"
-                  (click)="loadHistory((h.offset ?? 0) + (h.limit || 10))"
-                  [disabled]="(h.offset ?? 0) + (h.limit || 10) >= h.total || historyLoading()"
-                >
-                  Siguiente
-                </button>
-              </nav>
-            }
           }
         }
       </section>

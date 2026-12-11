@@ -69,7 +69,10 @@
 
   <!-- Filtro por asignatura y búsqueda literal del texto extraído -->
   <section class="panel search-bar fade-in" aria-label="Buscar materiales">
-    <div class="filter-heading"><h2>Explorar documentos</h2><span>{{ total() }} documentos · {{ courseOptions().length }} asignaturas</span></div>
+    <div class="filter-heading">
+      <h2>Explorar documentos</h2>
+      <span>{{ total() }} {{ total() === 1 ? 'documento' : 'documentos' }} · @if (loadingCourses()) { cargando asignaturas… } @else { {{ courseOptions().length }} {{ courseOptions().length === 1 ? 'asignatura' : 'asignaturas' }} }</span>
+    </div>
     <div class="field-group">
       <label for="filter-course">Filtrar por asignatura</label>
       <ng-select
@@ -148,25 +151,17 @@
         <p role="status">{{ page.total }} coincidencias</p>
         @for (hit of page.items; track hit.chunk.id) {
           <article>
-            <h3>{{ hit.document.title }} · versión {{ hit.document.version_number }}</h3>
+            <h3><span [appMathText]="hit.document.title"></span> · versión {{ hit.document.version_number }}</h3>
             <p>
               {{ hit.document.course }} ·
               {{ hit.chunk.source_kind === 'page' ? 'Página' : 'Párrafo' }}
               {{ hit.chunk.source_index }}
             </p>
-            <p>{{ hit.chunk.text }}</p>
+            <p [appMathText]="hit.chunk.text"></p>
             <button (click)="view(hit.document, hit.chunk)">Ver fuente y original</button>
           </article>
         }
-        <button (click)="searchText(page.offset - page.limit)" [disabled]="page.offset === 0">
-          Anterior
-        </button>
-        <button
-          (click)="searchText(page.offset + page.limit)"
-          [disabled]="page.offset + page.limit >= page.total"
-        >
-          Siguiente
-        </button>
+        <app-paginador label="Páginas de coincidencias" [offset]="page.offset" [limit]="page.limit" [total]="page.total" (move)="searchText($event)" />
       }
       <button class="secondary" (click)="resetTextSearch()">Cerrar resultados</button>
     </section>
@@ -833,7 +828,7 @@
       <!-- Confirmación de eliminación -->
       @if (pendingDelete(); as document) {
         <section class="panel deletion" role="alert" aria-labelledby="delete-title">
-          <h2 id="delete-title" tabindex="-1">Eliminar «{{ document.title }}»</h2>
+          <h2 id="delete-title" tabindex="-1">Eliminar «<span [appMathText]="document.title"></span>»</h2>
           <p>
             El material se retirará de tu biblioteca y se eliminará su archivo. Esta acción no se
             puede deshacer desde la interfaz.

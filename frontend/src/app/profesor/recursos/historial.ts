@@ -1,3 +1,5 @@
+import { PaginadorComponent } from '../../compartido/actividades/paginador';
+import { MathTextDirective } from '../../compartido/texto-matematico.directive';
 import { ViewAttention } from '../../compartido/atencion-vista.service';
 // Reabre recursos persistidos por identificador sin consumir otra inferencia.
 import { Component, DestroyRef, inject, input, output, signal } from '@angular/core';
@@ -9,7 +11,7 @@ import { GenerationStatus, HistoryDetail, HistoryPage } from './historial.model'
 
 @Component({
   selector: 'app-resource-history',
-  imports: [DatePipe, RouterLink],
+  imports: [PaginadorComponent, MathTextDirective, DatePipe, RouterLink],
   templateUrl: './historial.html',
   styleUrl: './historial.scss',
 })

@@ -314,8 +314,9 @@ main a.back-link {
 }
 
 main a.action-link:hover {
-  background: var(--navy);
-  border-color: var(--navy);
+  background: var(--blue-soft);
+  color: var(--navy);
+  border-color: var(--blue);
   box-shadow: var(--shadow-lifted);
   transform: translateY(-1.5px);
 }

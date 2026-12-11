@@ -182,7 +182,9 @@ def callback(
 @router.get("/me", response_model=SessionResponse)
 def me(user: Annotated[User, Depends(get_current_user)]):
     return SessionResponse(
-        user=UserResponse.model_validate(user), auth_mode=get_settings().auth_mode
+        user=UserResponse.model_validate(user),
+        auth_mode=get_settings().auth_mode,
+        accounts=account_mode(),
     )
 
 

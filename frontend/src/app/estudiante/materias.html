@@ -48,12 +48,13 @@
               <p role="alert">No se pudo consultar el material. <button type="button" (click)="open(tab())">Reintentar</button></p>
             } @else if (sources(); as rows) {
               <ul class="source-list">
-                @for (row of rows; track row.id) {
-                  <li><strong>{{ row.title }}</strong><span>Versión {{ row.version_number }}</span></li>
+                @for (row of rows.slice(sourceOffset(), sourceOffset() + 5); track row.id) {
+                  <li><strong [appMathText]="row.title"></strong><span>Versión {{ row.version_number }}</span></li>
                 } @empty {
                   <li class="empty">Tu docente aún no ha habilitado fuentes para esta materia.</li>
                 }
               </ul>
+              <app-paginador label="Páginas de fuentes del docente" [offset]="sourceOffset()" [total]="rows.length" (move)="sourceOffset.set($event)" />
             } @else { <p role="status">Consultando materiales…</p> }
           }
         }

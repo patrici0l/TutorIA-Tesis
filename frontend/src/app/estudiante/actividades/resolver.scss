@@ -215,3 +215,109 @@ p[role='alert'] {
 .reading-guide { font-size: .8rem; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 12px; }
 .page-heading { margin-bottom: 16px; }
 .source-details { padding: 14px 18px; box-shadow: none; }
+
+
+.submission-panel {
+  background: var(--surface-card, #ffffff);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 16px);
+  padding: 18px 22px;
+  margin: 1.25rem 0;
+  display: grid;
+  gap: 10px;
+
+  h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    color: var(--navy);
+  }
+
+  textarea,
+  input[type='text'] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid var(--border-dark, var(--border));
+    border-radius: 8px;
+    font: inherit;
+  }
+
+  button { justify-self: start; }
+}
+
+.submission-panel button,
+.source-details button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--blue);
+  border-radius: var(--radius-md);
+  background: var(--blue);
+  color: white;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:enabled:hover {
+    background: var(--blue-soft);
+    color: var(--navy);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+  }
+
+  &:disabled {
+    background: var(--paper-warm);
+    color: var(--muted);
+    border-color: var(--border);
+    cursor: not-allowed;
+  }
+}
+
+.save-ok {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #e3f3ec;
+  color: #17694c;
+  font-weight: 600;
+}
+
+.submission-history {
+  background: var(--surface-card, #ffffff);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 16px);
+  padding: 18px 22px;
+  margin: 1.25rem 0;
+
+  h2 {
+    margin: 0 0 12px;
+    font-size: 1.1rem;
+    color: var(--navy);
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 10px;
+  }
+
+  li {
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface, #faf9f5);
+  }
+}
+
+.student-quote {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--blue);
+  background: #ffffff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

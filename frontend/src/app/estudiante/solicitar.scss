@@ -366,8 +366,9 @@ button.primary {
   box-shadow: var(--shadow-resting);
 
   &:hover:not(:disabled) {
-    background: var(--navy);
-    border-color: var(--navy);
+    background: var(--blue-soft);
+    color: var(--navy);
+    border-color: var(--blue);
     transform: translateY(-1px);
   }
 }

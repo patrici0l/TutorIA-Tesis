@@ -1,3 +1,4 @@
+import { MathTextDirective } from '../../compartido/texto-matematico.directive';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -12,7 +13,7 @@ import { CourseDocument } from './documentos.model';
 
 @Component({
   selector: 'app-external-sources',
-  imports: [FormsModule, RouterLink, DatePipe],
+  imports: [MathTextDirective, FormsModule, RouterLink, DatePipe],
   templateUrl: './fuentes-externas.html',
   styleUrls: ['./fuentes-externas.scss', './fuentes-core.scss'],
 })

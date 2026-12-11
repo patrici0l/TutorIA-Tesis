@@ -62,7 +62,7 @@
           <div class="document-meta">
             <div class="meta-header">
               @if (document.external_source) { <span class="badge">Fuente externa · {{ document.external_source?.provider === 'core' ? 'CORE' : 'Wikipedia' }}</span> }
-              <h3>{{ document.title }} · v{{ document.version_number ?? 1 }}</h3>
+              <h3><span [appMathText]="document.title"></span> · v{{ document.version_number ?? 1 }}</h3>
             </div>
             <div class="document-states" aria-label="Estado del material">
               <span
@@ -110,26 +110,6 @@
     </ul>
 
     <!-- Paginación -->
-    <div class="pagination">
-      <button
-        class="secondary interactive-button"
-        (click)="reload.emit(offset() - pageSize)"
-        [disabled]="offset() === 0 || locked()"
-      >
-        Anterior
-      </button>
-
-      <span class="pagination-info">
-        {{ offset() + 1 }}–{{ offset() + documents().length }} de {{ total() }}
-      </span>
-
-      <button
-        class="secondary interactive-button"
-        (click)="reload.emit(offset() + pageSize)"
-        [disabled]="offset() + documents().length >= total() || locked()"
-      >
-        Siguiente
-      </button>
-    </div>
+    <app-paginador label="Páginas de documentos" [offset]="offset()" [total]="total()" [limit]="pageSize" [busy]="locked() || loading()" (move)="reload.emit($event)" />
   }
 </section>

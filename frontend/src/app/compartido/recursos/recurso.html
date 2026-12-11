@@ -5,8 +5,12 @@
       <h4>{{ section.heading }}</h4>
       @for (block of section.blocks; track $index) {
         <p>
-          <span [appMathText]="block.text"></span>
-          <small>Fuentes: {{ block.citations.join(', ') }}</small>
+          @if (lacksSources(block.text)) {
+            Las fuentes disponibles no permiten completar esta parte del recurso.
+          } @else {
+            <span [appMathText]="block.text"></span>
+            <small>Fuentes: {{ block.citations.join(', ') }}</small>
+          }
         </p>
       }
     </section>
@@ -30,7 +34,7 @@
         @if (quizSubmitted()) {
           <div class="quiz-result" [id]="quizId + '-result'" tabindex="-1" role="status">
             <strong>{{ quizScore() }} de {{ r.questions.length }} respuestas correctas</strong
-            ><span>Resultado de esta sesión; no se guarda como entrega al profesor.</span>
+            ><span>{{ assignmentSession() ? 'Respuestas listas para guardar en tu actividad.' : 'Resultado de esta sesión; no se guarda como entrega al profesor.' }}</span>
           </div>
           <button type="button" class="quiz-secondary" (click)="resetQuiz()">
             Volver a intentarlo

@@ -63,7 +63,7 @@
           @for (item of filtered(); track item.id) {
             <tr>
               <td>
-                <strong>{{ item.title }}</strong
+                <strong [appMathText]="item.title"></strong
                 ><small
                   >{{
                     item.resource_type === 'QUIZ'
@@ -81,17 +81,21 @@
                 }}</span>
               </td>
               <td>
-                {{
-                  item.resource_id
-                    ? item.resource_type === 'QUIZ'
-                      ? 'Autoevaluación de sesión'
-                      : 'Sin calificación'
-                    : item.best_score === null
-                      ? 'Sin resultados'
-                      : item.best_score + ' de 3'
-                }}
-                @if (!item.resource_id) {
-                  <small>{{ item.attempts }} intentos guardados</small>
+                @if (item.resource_id) {
+                  @if (item.resource_type === 'QUIZ') {
+                    {{
+                      item.best_score !== null && item.best_score !== undefined
+                        ? item.best_score + ' de ' + (item.max_score ?? '?')
+                        : 'Pendiente por responder'
+                    }}
+                    <small>{{ item.attempts }}{{ item.max_attempts != null ? ' / ' + item.max_attempts : '' }} intentos</small>
+                  } @else {
+                    {{ item.completed ? 'Completado' : 'Pendiente' }}
+                    <small>{{ item.attempts }}{{ item.max_attempts != null ? ' / ' + item.max_attempts : '' }} entregas</small>
+                  }
+                } @else {
+                  {{ item.best_score === null ? 'Sin resultados' : item.best_score + ' de 3' }}
+                  <small>{{ item.attempts }}{{ item.max_attempts != null ? ' / ' + item.max_attempts : '' }} intentos guardados</small>
                 }
               </td>
               <td>
@@ -117,27 +121,7 @@
         </tbody>
       </table>
     </div>
-    @if (results.total > results.limit) {
-      <nav class="student-pagination" aria-label="Páginas de actividades">
-        <button
-          type="button"
-          class="secondary"
-          (click)="load(results.offset - results.limit)"
-          [disabled]="loading() || results.offset === 0"
-        >
-          Anterior</button
-        ><span
-          >{{ results.offset + 1 }}–{{ results.offset + results.items.length }} de
-          {{ results.total }}</span
-        ><button
-          type="button"
-          class="secondary"
-          (click)="load(results.offset + results.limit)"
-          [disabled]="loading() || results.offset + results.limit >= results.total"
-        >
-          Siguiente
-        </button>
-      </nav>
-    }
+    <app-paginador label="Páginas de actividades" [offset]="results.offset" [limit]="results.limit" [total]="results.total" [busy]="loading()" (move)="load($event)" />
+    
   }
 </section>

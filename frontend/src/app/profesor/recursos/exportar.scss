@@ -13,7 +13,9 @@
     font: inherit;
     cursor: pointer;
     &:hover {
-      background: var(--navy);
+      background: var(--blue-soft);
+      color: var(--navy);
+      border-color: var(--blue);
     }
     &:focus-visible {
       outline: 3px solid var(--gold);

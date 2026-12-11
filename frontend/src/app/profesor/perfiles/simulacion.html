@@ -1,11 +1,32 @@
 @if (auth.user()?.rol === 'teacher' || auth.user()?.rol === 'admin') {
   <header class="page-heading">
-    <span class="eyebrow">SIMULACIÓN DOCENTE</span>
-    <h1 class="font-serif">Simulación de perfiles por clase</h1>
-    <p>Prueba una actividad para tu grupo o para un estudiante. La selección es hipotética y conserva el perfil académico original.</p>
+    <span class="eyebrow">ADAPTACIÓN Y ESCENARIOS</span>
+    <h1 class="font-serif">Perfiles y planificación de clase</h1>
+    <p>Registra perfiles para adaptar recursos y prepara actividades para tu paralelo.</p>
   </header>
+  <nav class="workspace-tabs" aria-label="Modo de perfiles">
+    <button
+      type="button"
+      [attr.aria-pressed]="activeTab() === 'profiles'"
+      (click)="activeTab.set('profiles')"
+    >
+      Perfiles de aprendizaje
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="activeTab() === 'simulation'"
+      (click)="activeTab.set('simulation')"
+    >
+      Preparar actividad por paralelo
+    </button>
+  </nav>
+  <div [hidden]="activeTab() !== 'profiles'">
+    <app-performance-profiles />
+  </div>
+  <div [hidden]="activeTab() !== 'simulation'">
   <section class="panel">
     <h2>1. Elegir destinatario</h2>
+    <p>Este escenario utiliza estudiantes sintéticos.</p>
     <label for="group">Paralelo</label>
     <select #parallel id="group" [(ngModel)]="group" (ngModelChange)="resetRecipient()">
       <option value="G3">G3 · Matutino</option><option value="G24">G24 · Vespertino</option>
@@ -22,12 +43,13 @@
         <p role="alert">No se pudo cargar la lista de estudiantes.</p><button (click)="loadStudents()">Reintentar</button>
       } @else {
         <label for="search">Buscar por nombre o correo</label>
-        <input id="search" type="search" [(ngModel)]="query" (ngModelChange)="student = ''; preview = false">
+        <input id="search" type="search" [(ngModel)]="query" (ngModelChange)="changeStudentPage(0)">
         <label for="person">Estudiante de {{ group }}</label>
         <select id="person" [(ngModel)]="student" (ngModelChange)="preview = false">
           <option value="">Selecciona un estudiante</option>
-          @for (p of matches; track p.email) { <option [value]="p.email">{{ p.nombre }} {{ p.apellido }} · {{ p.email }}</option> }
+          @for (p of matches.slice(studentOffset, studentOffset + 5); track p.email) { <option [value]="p.email">{{ p.nombre }} {{ p.apellido }} · {{ p.email }}</option> }
         </select>
+        <app-paginador label="Páginas de estudiantes" [offset]="studentOffset" [total]="matches.length" (move)="changeStudentPage($event)" />
         @if (!matches.length) { <p role="status">Sin coincidencias en este paralelo.</p> }
       }
     }
@@ -45,11 +67,12 @@
     <h2 #resultHeading tabindex="-1">3. Revisar la propuesta</h2>
     @if (preview && scenario) {
       <p><strong>{{ recipient }}</strong> · {{ group }} · {{ supportLabel }}</p>
-      <p>{{ activities[scenario] }}</p><blockquote>{{ exercise }}</blockquote>
+      <p [appMathText]="activities[scenario]"></p><blockquote [appMathText]="exercise"></blockquote>
       <p>El siguiente paso abre un borrador editable. La selección del destinatario todavía no envía la actividad.</p>
       <div class="actions"><button (click)="preview = false; parallel.focus()">Cambiar selección</button>
         <a class="primary" routerLink="/recursos" [state]="{ simulationRecipient: recipient, deliveryTarget: rosterStatus() === 'ready' ? { owner: auth.user()?.id, group, email: individual ? student : null } : null }"
           [queryParams]="{course: 'Cálculo Diferencial', group, scenario, topic: groups[group].topic, objective: activities[scenario] + ' ' + exercise}">Preparar actividad →</a></div>
     }
   </section>
+  </div>
 } @else { <p>Disponible para el equipo docente.</p> }

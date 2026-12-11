@@ -1,3 +1,5 @@
+import { PaginadorComponent } from '../../compartido/actividades/paginador';
+import { MathTextDirective } from '../../compartido/texto-matematico.directive';
 // Coordina carga, extracción e indexación sin confundir sus estados de preparación.
 import {
   Component,
@@ -31,7 +33,8 @@ import {
 import { DocumentChunksComponent } from './fragmentos';
 @Component({
   selector: 'app-documents',
-  imports: [
+  imports: [PaginadorComponent,
+    MathTextDirective,
     FormsModule,
     DatePipe,
     RouterLink,

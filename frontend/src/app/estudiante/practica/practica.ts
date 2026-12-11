@@ -1,3 +1,4 @@
+import { PaginadorComponent } from '../../compartido/actividades/paginador';
 // Gestiona respuestas e intentos; la corrección persistida la calcula el servidor.
 import { MathTextDirective } from '../../compartido/texto-matematico.directive';
 import {
@@ -20,7 +21,7 @@ import { PracticeExitService } from '../../compartido/practica/salida-practica.s
 
 @Component({
   selector: 'app-practice',
-  imports: [MathTextDirective, RouterLink, DatePipe],
+  imports: [PaginadorComponent, MathTextDirective, RouterLink, DatePipe],
   templateUrl: './practica.html',
   styleUrls: ['./practica.scss', './compacto.scss'],
 })

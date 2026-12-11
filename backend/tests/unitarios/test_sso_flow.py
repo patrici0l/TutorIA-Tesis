@@ -70,7 +70,9 @@ def test_remote_demo_https_login_session_csrf_and_logout(auth_app, monkeypatch):
     assert callback.headers["location"] == origin + "/inicio"
     cookie = callback.headers.get_list("set-cookie")[-1]
     assert "Secure" in cookie and "HttpOnly" in cookie and "SameSite=lax" in cookie
-    assert client.get("/api/v1/auth/me").json()["user"]["rol"] == "teacher"
+    me_payload = client.get("/api/v1/auth/me").json()
+    assert me_payload["user"]["rol"] == "teacher"
+    assert me_payload["accounts"] is False
     assert client.post("/api/v1/auth/logout").status_code == 403
     assert client.post(
         "/api/v1/auth/logout", headers={"X-Prototipo-Client": "web"}

@@ -247,7 +247,9 @@ p {
     transform 140ms var(--ease-editorial);
 
   &:hover {
-    background: var(--navy);
+    background: var(--blue-soft);
+    color: var(--navy);
+    border-color: var(--blue);
     transform: translateY(-1px);
     box-shadow: var(--shadow-lifted);
   }
@@ -358,7 +360,9 @@ button {
     transform 140ms var(--ease-editorial);
 
   &:hover:not(:disabled) {
-    background: var(--navy);
+    background: var(--blue-soft);
+    color: var(--navy);
+    border-color: var(--blue);
     transform: translateY(-1px);
     box-shadow: var(--shadow-lifted);
   }

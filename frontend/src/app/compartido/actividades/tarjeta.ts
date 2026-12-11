@@ -1,10 +1,11 @@
+import { MathTextDirective } from '../texto-matematico.directive';
 import { Component, input } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Assignment, ASSIGNMENT_STATUS_LABELS } from './actividades.model';
 import { PRACTICE_BANKS } from '../practica/bancos';
 @Component({
   selector: 'app-assignment-card',
-  imports: [DatePipe],
+  imports: [MathTextDirective, DatePipe],
   templateUrl: './tarjeta.html',
   styleUrl: './tarjeta.scss',
 })

@@ -25,7 +25,7 @@
         <text x="24" y="29" text-anchor="middle">{{ q.remaining }}</text>
       </svg>
       <div class="quota-copy">
-        <strong>Generación diaria</strong
+        <strong>Cupo diario de todas las cuentas</strong
         ><span>{{ q.remaining }} de {{ q.daily_limit }} {{ q.enabled ? 'solicitudes disponibles' : 'solicitudes restantes del cupo' }}</span>
         @if (!q.enabled) {
           <span role="status">Generación no habilitada</span>
@@ -60,8 +60,9 @@
         {{ q.resets_at | date: 'dd/MM HH:mm' }}.
       </p>
       <p>
-        Hasta {{ q.max_output_tokens }} tokens de salida por solicitud · {{ q.timeout_seconds }} s
-        de espera. El cupo mide solicitudes, no el saldo del proveedor.
+        Hasta {{ q.max_output_tokens }} tokens de salida por solicitud · límite de tiempo
+        {{ q.timeout_seconds }} s por respuesta · pausa mínima de 1 min entre envíos. El cupo mide
+        solicitudes, no el saldo del proveedor.
       </p>
     </details>
   }

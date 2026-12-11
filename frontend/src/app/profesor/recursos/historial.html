@@ -30,7 +30,7 @@
       @for (item of history.items; track item.id) {
         <li [class.selected]="selectedId() === item.id">
           <div>
-            <strong>{{ item.topic }}</strong>
+            <strong [appMathText]="item.topic"></strong>
             <p>{{ types[item.resource_type] }} · {{ difficulties[item.difficulty] }}</p>
             <p>{{ item.created_at | date: 'dd/MM/yyyy HH:mm' }} · {{ labels[item.status] }}</p>
           </div>
@@ -45,6 +45,14 @@
                   >Usar este recurso</a
                 >
               }
+            } @else if (item.status === 'succeeded' && !locked() && !busy()) {
+              <a
+                class="action-link secondary"
+                [attr.aria-label]="'Asignar recurso: ' + item.topic"
+                routerLink="/actividades"
+                [queryParams]="{ resource: item.id }"
+                >Asignar →</a
+              >
             }
             <button
               type="button"
@@ -58,27 +66,6 @@
         </li>
       }
     </ul>
-    @if (history.total) {
-      <nav aria-label="Páginas del historial">
-        <button
-          type="button"
-          [disabled]="busy() || locked() || history.offset === 0"
-          (click)="load(history.offset - history.limit)"
-        >
-          Anterior
-        </button>
-        <span
-          >{{ history.offset + 1 }}–{{ history.offset + history.items.length }} de
-          {{ history.total }}</span
-        >
-        <button
-          type="button"
-          [disabled]="busy() || locked() || history.offset + history.limit >= history.total"
-          (click)="load(history.offset + history.limit)"
-        >
-          Siguiente
-        </button>
-      </nav>
-    }
+    <app-paginador label="Páginas de recursos guardados" [offset]="history.offset" [total]="history.total" [busy]="busy() || locked()" (move)="load($event)" />
   }
 </section>

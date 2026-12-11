@@ -30,6 +30,23 @@ class PracticeService:
                     "La actividad está cerrada o cancelada y no admite nuevos intentos. "
                     "Tus resultados guardados se conservan. Puedes continuar en la práctica libre.",
                 )
+            max_attempts = getattr(assignment, "max_attempts", None)
+            if max_attempts is not None:
+                existing = self.repository.attempt(owner, submission.id)
+                if (
+                    existing is not None
+                    and existing.version == submission.version
+                    and existing.answers == submission.answers
+                    and existing.assignment_id == submission.assignment_id
+                ):
+                    return existing
+                used = self.repository.assignment_attempts_count(owner, assignment.id)
+                if used >= max_attempts:
+                    raise HTTPException(
+                        409,
+                        f"Alcanzaste el límite de {max_attempts} intentos para esta actividad. "
+                        "Puedes continuar en la práctica libre.",
+                    )
         score = sum(
             a == b for a, b in zip(submission.answers, ANSWER_KEYS[submission.version], strict=True)
         )

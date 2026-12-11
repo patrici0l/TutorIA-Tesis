@@ -45,7 +45,7 @@ export const routes: Routes = [
   },
   {
     path: 'perfiles', data: { workspace: 'teacher' },
-    title: 'Simulación por clase',
+    title: 'Perfiles y planificación de clase',
     canActivate: [authGuard],
     loadComponent: () => import('./profesor/perfiles/simulacion').then((m) => m.ClassSimulationComponent),
   },

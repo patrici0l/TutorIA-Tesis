@@ -27,7 +27,7 @@ const teacher: NavigationItem[] = [
   { path: '/actividades', label: 'Asignar y revisar actividades', description: 'Entrega recursos y consulta las respuestas' },
   { path: '/accesos', label: 'Acceso de estudiantes', description: 'Gestiona quién puede usar los materiales de cada asignatura' },
   { path: '/busqueda', label: 'Buscar fuentes', description: 'Consulta tus documentos preparados' },
-  { path: '/perfiles', label: 'Simulación por clase', description: 'Explora perfiles hipotéticos de G3 y G24' },
+  { path: '/perfiles', label: 'Perfiles y planificación de clase', description: 'Crea perfiles de aprendizaje y prepara actividades para G3 y G24' },
   { path: '/metricas', label: 'Uso de generación', description: 'Consulta solicitudes, tokens y tiempos de generación' },
 ];
 export function navigationItems(role: string): NavigationItem[] {

@@ -21,6 +21,72 @@ class GenerationClaimRepository:
     def __init__(self, db: Session):
         self.db = db
 
+    def slot_usage(self, slots):
+        """Calcula el consumo diario y la disponibilidad reciente por cuenta/clave."""
+        now = self.db.scalar(select(func.clock_timestamp())).astimezone(UTC)
+        day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        rows = self.db.execute(
+            select(
+                ContentGeneration.key_alias,
+                ContentGeneration.provider,
+                ContentGeneration.generation_started_at,
+                ContentGeneration.status,
+            ).where(ContentGeneration.generation_started_at >= day_start)
+        ).all()
+        busy_rows = self.db.execute(
+            select(ContentGeneration.key_alias, ContentGeneration.provider).where(
+                ContentGeneration.status == "generating"
+            )
+        ).all()
+        first_by_provider: dict[str, str] = {}
+        for slot in slots:
+            first_by_provider.setdefault(slot.provider, slot.alias)
+        fallback_alias = slots[0].alias if slots else None
+
+        counts = {slot.alias: 0 for slot in slots}
+        recent = {slot.alias: False for slot in slots}
+        busy = {slot.alias: False for slot in slots}
+
+        def _owner_alias(key_alias: str | None, provider: str | None) -> str | None:
+            if key_alias and key_alias in counts:
+                return key_alias
+            if key_alias is None:
+                return first_by_provider.get(provider or "", fallback_alias)
+            return None
+
+        for key_alias, provider, started_at, _status in rows:
+            target_alias = _owner_alias(key_alias, provider)
+            if target_alias is None:
+                continue
+            counts[target_alias] += 1
+            if started_at is not None:
+                started_utc = (
+                    started_at.astimezone(UTC)
+                    if started_at.tzinfo
+                    else started_at.replace(tzinfo=UTC)
+                )
+                if started_utc > now - timedelta(seconds=60):
+                    recent[target_alias] = True
+
+        for key_alias, provider in busy_rows:
+            target_alias = _owner_alias(key_alias, provider)
+            if target_alias is not None:
+                busy[target_alias] = True
+
+        return {
+            "now": now,
+            "resets_at": day_start + timedelta(days=1),
+            "slots": {
+                slot.alias: {
+                    "used": counts[slot.alias],
+                    "remaining": max(0, slot.daily_limit - counts[slot.alias]),
+                    "recent": recent[slot.alias],
+                    "busy": busy[slot.alias],
+                }
+                for slot in slots
+            },
+        }
+
     def daily_usage(self):
         now = self.db.scalar(select(func.clock_timestamp())).astimezone(UTC)
         day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -39,6 +105,10 @@ class GenerationClaimRepository:
         daily_limit: int,
         cost_basis: CostBasis | None = None,
         execution_configuration: ExecutionConfiguration | None = None,
+        *,
+        key_alias: str | None = None,
+        slot_only: bool = False,
+        include_legacy_unaliased: bool = False,
     ):
         try:
             # Serializa reservas de todos los docentes para respetar el cupo compartido.
@@ -119,31 +189,67 @@ class GenerationClaimRepository:
                 ):
                     raise HTTPException(422, "Las fuentes cambiaron. Vuelve a preparar el recurso.")
             day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-            count = self.db.scalar(
-                select(func.count())
-                .select_from(ContentGeneration)
-                .where(
-                    ContentGeneration.generation_started_at >= day_start,
+            if slot_only and key_alias is not None:
+                today_rows = self.db.execute(
+                    select(
+                        ContentGeneration.key_alias,
+                        ContentGeneration.provider,
+                        ContentGeneration.generation_started_at,
+                    ).where(ContentGeneration.generation_started_at >= day_start)
+                ).all()
+                busy_rows = self.db.execute(
+                    select(ContentGeneration.key_alias, ContentGeneration.provider).where(
+                        ContentGeneration.status == "generating"
+                    )
+                ).all()
+
+                def _matches(row_alias: str | None, row_provider: str | None) -> bool:
+                    if row_alias == key_alias:
+                        return True
+                    if include_legacy_unaliased and row_alias is None:
+                        return row_provider in (target.provider, None)
+                    return False
+
+                count = sum(1 for r_alias, r_prov, _ in today_rows if _matches(r_alias, r_prov))
+                recent = sum(
+                    1
+                    for r_alias, r_prov, started_at in today_rows
+                    if _matches(r_alias, r_prov)
+                    and started_at is not None
+                    and (
+                        started_at.astimezone(UTC)
+                        if started_at.tzinfo
+                        else started_at.replace(tzinfo=UTC)
+                    )
+                    > now - timedelta(seconds=60)
                 )
-            )
+                busy = sum(1 for r_alias, r_prov in busy_rows if _matches(r_alias, r_prov))
+            else:
+                count = self.db.scalar(
+                    select(func.count())
+                    .select_from(ContentGeneration)
+                    .where(
+                        ContentGeneration.generation_started_at >= day_start,
+                    )
+                )
+                recent = self.db.scalar(
+                    select(func.count())
+                    .select_from(ContentGeneration)
+                    .where(
+                        ContentGeneration.generation_started_at > now - timedelta(seconds=60),
+                    )
+                )
+                busy = self.db.scalar(
+                    select(func.count())
+                    .select_from(ContentGeneration)
+                    .where(
+                        ContentGeneration.status == "generating",
+                    )
+                )
             if count >= daily_limit:
                 raise HTTPException(
                     429, "Se alcanzó el límite diario de generación. Continúa mañana."
                 )
-            recent = self.db.scalar(
-                select(func.count())
-                .select_from(ContentGeneration)
-                .where(
-                    ContentGeneration.generation_started_at > now - timedelta(seconds=60),
-                )
-            )
-            busy = self.db.scalar(
-                select(func.count())
-                .select_from(ContentGeneration)
-                .where(
-                    ContentGeneration.status == "generating",
-                )
-            )
             if recent or busy:
                 raise HTTPException(
                     429,
@@ -155,6 +261,7 @@ class GenerationClaimRepository:
             record.generation_started_at = now
             record.provider = target.provider
             record.requested_model = target.requested_model
+            record.key_alias = key_alias
             record.cost_basis = cost_basis.model_dump(mode="json") if cost_basis else None
             record.execution_configuration = (
                 execution_configuration.model_dump(mode="json") if execution_configuration else None

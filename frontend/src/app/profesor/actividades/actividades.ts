@@ -1,3 +1,5 @@
+import { PaginadorComponent } from '../../compartido/actividades/paginador';
+import { MathTextDirective } from '../../compartido/texto-matematico.directive';
 import { NgSelectComponent, NgOptionTemplateDirective } from '@ng-select/ng-select';
 import { ViewAttention } from '../../compartido/atencion-vista.service';
 import { AssignmentCardComponent } from '../../compartido/actividades/tarjeta';
@@ -22,7 +24,8 @@ import { PRACTICE_BANKS } from '../../compartido/practica/bancos';
 
 @Component({
   selector: 'app-teacher-assignments',
-  imports: [
+  imports: [PaginadorComponent, 
+    MathTextDirective,
     NgSelectComponent,
     NgOptionTemplateDirective,
     DatePipe,
@@ -53,8 +56,12 @@ export class TeacherAssignmentsComponent implements OnInit {
             label: this.selectedResource()!.resource!.title,
             kind:
               this.selectedResource()!.resource!.resource_type === 'QUIZ'
-                ? 'Quiz interactivo · autoevaluación'
-                : 'Material de estudio',
+                ? 'Quiz interactivo · puntaje guardado'
+                : ['EXERCISE', 'HINT', 'FEEDBACK'].includes(
+                      this.selectedResource()!.resource!.resource_type,
+                    )
+                  ? 'Actividad con respuesta escrita · seguimiento docente'
+                  : 'Material de estudio · confirmación de lectura',
           },
         ]
       : []),
@@ -78,26 +85,108 @@ export class TeacherAssignmentsComponent implements OnInit {
   readonly statusError = signal('');
   readonly statusSuccess = signal('');
   readonly activeView = signal<'assign' | 'tracking'>('assign');
+  readonly trackingMode = signal<'individual' | 'grouped'>('individual');
   readonly search = signal('');
   readonly statusFilter = signal('');
   readonly typeFilter = signal('');
   readonly selectedId = signal<string | null>(null);
+  readonly selectedDetail = signal<Assignment | null>(null);
+  readonly detailLoading = signal(false);
   readonly detailTab = signal<'overview' | 'results'>('overview');
+  readonly copiedId = signal<string | null>(null);
+  readonly pendingBatchChange = signal<{
+    batchId: string;
+    total: number;
+    completed: number;
+    title: string;
+    targetGroup: string | null;
+    status: AssignmentStatus;
+    expectedStatus: AssignmentStatus;
+  } | null>(null);
   readonly filtered = computed(() =>
     (this.page()?.items ?? []).filter(
       (item) =>
         (!this.statusFilter() || item.status === this.statusFilter()) &&
         (!this.typeFilter() || (this.typeFilter() === 'resource') === !!item.resource_id) &&
-        `${item.title} ${item.student_email}`
+        `${item.title} ${item.student_email} ${item.student_name ?? ''} ${item.target_group ?? ''}`
           .toLocaleLowerCase()
           .includes(this.search().trim().toLocaleLowerCase()),
     ),
   );
+  readonly groupedBatches = computed(() => {
+    const groups = new Map<string, Assignment[]>();
+    for (const item of this.filtered()) {
+      const key = item.batch_id || item.id;
+      const list = groups.get(key) ?? [];
+      list.push(item);
+      groups.set(key, list);
+    }
+    return Array.from(groups.entries()).map(([batchId, items]) => {
+      const head = items[0];
+      const summary = this.page()?.batches?.[batchId];
+      const totalCount = summary?.total ?? 1;
+      const completedCount = summary?.completed ?? Number(head.completed || head.attempts > 0);
+      const average = summary ? summary.average : head.best_score;
+      const uniformStatus = summary ? summary.uniform_status : head.status;
+      return {
+        batchId,
+        title: head.title,
+        version: head.version,
+        resourceId: head.resource_id,
+        resourceType: head.resource_type,
+        targetGroup: head.target_group ?? null,
+        maxAttempts: head.max_attempts ?? null,
+        createdAt: head.created_at,
+        items,
+        totalCount, completedCount,
+        progressPct: Math.round(completedCount / totalCount * 100),
+        totalAttempts: summary?.attempts ?? head.attempts,
+        avgScore: average == null ? null : Math.round(average * 10) / 10,
+        maxScore: summary?.max_score ?? head.max_score ?? null,
+        uniformStatus,
+        canBatchUpdate: !!summary && uniformStatus !== null,
+      };
+    });
+  });
   selectActivity(id: string) {
-    this.selectedId.set(this.selectedId() === id ? null : id);
+    const next = this.selectedId() === id ? null : id;
+    this.submissionOffset.set(0);
+    this.selectedId.set(next);
     this.detailTab.set('overview');
     this.pendingChange.set(null);
+    this.selectedDetail.set(null);
+    if (next && typeof this.service.detail === 'function') {
+      this.detailLoading.set(true);
+      this.service
+        .detail(next)
+        .pipe(takeUntilDestroyed(this.destroy))
+        .subscribe({
+          next: (detail) => {
+            if (this.selectedId() === next) this.selectedDetail.set(detail);
+            this.detailLoading.set(false);
+          },
+          error: () => {
+            this.detailLoading.set(false);
+          },
+        });
+    }
   }
+  switchTrackingMode(mode: 'individual' | 'grouped') {
+    this.trackingMode.set(mode);
+
+  }
+  copyLink(item: Assignment) {
+    const url = `${window.location.origin}/actividades/${item.id}`;
+    this.copiedId.set(item.id);
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(url).catch(() => undefined);
+    }
+    setTimeout(() => {
+      if (this.copiedId() === item.id) this.copiedId.set(null);
+    }, 2500);
+  }
+  readonly recipientOffset = signal(0);
+  readonly submissionOffset = signal(0);
   readonly recipients = signal<DeliveryRecipient[]>([]);
   readonly groupAvailable = signal(false);
   group = '';
@@ -105,6 +194,7 @@ export class TeacherAssignmentsComponent implements OnInit {
   title = '';
   email = '';
   instructions = '';
+  maxAttempts: number | null = null;
   version = 'derivadas-v1';
   private submission: AssignmentSubmission | null = null;
   ngOnInit() {
@@ -150,11 +240,13 @@ export class TeacherAssignmentsComponent implements OnInit {
         });
     }
   }
-  load(offset = 0) {
+  load(offset = 0, limit?: number) {
     if (this.loading() || this.changing() || this.saving()) return;
     this.pendingChange.set(null);
+    this.pendingBatchChange.set(null);
     this.selectedId.set(null);
-    this.listing.load(offset);
+    this.selectedDetail.set(null);
+    this.listing.load(offset, limit);
   }
   get contentLabel() { return this.contentOptions().find(option => option.value === this.version)?.label; }
   get selection() {
@@ -167,6 +259,7 @@ export class TeacherAssignmentsComponent implements OnInit {
     this.success.set('');
     this.service.recipients(this.selection).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: people => {
+        this.recipientOffset.set(0);
         this.recipients.set(people);
         this.saving.set(false);
         this.attention.reveal('delivery-review');
@@ -181,6 +274,17 @@ export class TeacherAssignmentsComponent implements OnInit {
     if (!this.recipients().length || !this.teacher() || this.saving() || this.changing() || this.loading()) return;
     if (this.resourceLoading() || (this.version === 'resource-v1' && !this.selectedResource()))
       return;
+    const rawLimit = this.maxAttempts;
+    let parsedLimit: number | undefined;
+    if (rawLimit !== null && rawLimit !== undefined && String(rawLimit).trim() !== '') {
+      const num = Number(rawLimit);
+      if (!Number.isInteger(num) || num < 1 || num > 50) {
+        this.formError.set('El límite de intentos debe ser un número entero entre 1 y 50.');
+        this.attention.reveal('assignment-form-error');
+        return;
+      }
+      parsedLimit = num;
+    }
     const data = {
       student_email: this.recipients()[0].email,
       title: this.title.trim(),
@@ -189,6 +293,7 @@ export class TeacherAssignmentsComponent implements OnInit {
       ...(this.version === 'resource-v1'
         ? { resource_id: this.selectedResource()!.preparation.id }
         : {}),
+      ...(parsedLimit !== undefined ? { max_attempts: parsedLimit } : {}),
     };
     if (!data.title || !data.student_email) {
       this.formError.set('Completa el título y el correo del estudiante.');
@@ -213,6 +318,7 @@ export class TeacherAssignmentsComponent implements OnInit {
           this.submission = null;
           this.title = '';
           this.instructions = '';
+          this.maxAttempts = null;
           this.success.set(`Actividad asignada a ${count} ${count === 1 ? 'estudiante' : 'estudiantes'}.`);
           this.attention.reveal('assignment-success');
           this.load();
@@ -256,6 +362,7 @@ export class TeacherAssignmentsComponent implements OnInit {
           );
           this.changing.set(false);
           this.pendingChange.set(null);
+          if (updated.batch_id) this.load(this.page()?.offset ?? 0, this.page()?.limit);
           this.statusSuccess.set(
             `Actividad «${updated.title}»: ${this.statusLabels[updated.status].toLowerCase()}.`,
           );
@@ -269,5 +376,86 @@ export class TeacherAssignmentsComponent implements OnInit {
           );
         },
       });
+  }
+  requestBatchStatus(
+    batchId: string,
+    title: string,
+    targetGroup: string | null,
+    status: AssignmentStatus,
+    expectedStatus: AssignmentStatus,
+  ) {
+    if (!this.teacher() || this.changing() || this.saving() || this.loading()) return;
+    this.statusError.set('');
+    this.statusSuccess.set('');
+    const summary = this.page()?.batches?.[batchId];
+    if (!summary || summary.uniform_status !== expectedStatus) return;
+    this.pendingBatchChange.set({ total: summary.total, completed: summary.completed, batchId, title, targetGroup, status, expectedStatus });
+  }
+  confirmBatchStatus() {
+    const change = this.pendingBatchChange();
+    if (!change || !this.teacher() || this.changing() || this.saving() || this.loading()) return;
+    this.changing.set(true);
+    this.statusError.set('');
+    this.service
+      .changeBatchStatus(change.batchId, change.status, change.expectedStatus, change.total)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: ({ updated, status }) => {
+          this.changing.set(false);
+          this.pendingBatchChange.set(null);
+          this.statusSuccess.set(
+            `Actividad «${change.title}» ${this.statusLabels[status].toLowerCase()} para ${updated} ${updated === 1 ? 'estudiante' : 'estudiantes'}.`,
+          );
+          this.load();
+        },
+        error: (error) => {
+          this.changing.set(false);
+          this.statusError.set(
+            typeof error.error?.detail === 'string'
+              ? error.error.detail
+              : 'No se pudo actualizar el grupo. Actualiza el seguimiento e inténtalo de nuevo.',
+          );
+        },
+      });
+  }
+  answerLabel(detail: Assignment | null, source: 'practice' | 'activity', qIndex: number, optIndex: number): string {
+    if (source === 'practice' && detail) {
+      const bank = PRACTICE_BANKS.find((b) => b.version === detail.version);
+      const question = bank?.questions[qIndex];
+      if (question) {
+        const mark = question.correctOption === optIndex ? ' ✓' : ' ✗';
+        return `${question.topic}: ${question.options[optIndex] ?? optIndex}${mark}`;
+      }
+    }
+    const res = detail?.resource;
+    if (res?.resource_type === 'QUIZ') {
+      const question = res.questions[qIndex];
+      if (question) {
+        const mark = question.correct_option === optIndex ? ' ✓' : ' ✗';
+        return `P${qIndex + 1}: ${question.options[optIndex] ?? optIndex}${mark}`;
+      }
+    }
+    return `Pregunta ${qIndex + 1}: Opción ${optIndex + 1}`;
+  }
+  isMaterialOnly(item: Assignment): boolean {
+    if (!item.resource_id) return false;
+    return !['QUIZ', 'EXERCISE', 'HINT', 'FEEDBACK'].includes(item.resource_type ?? '');
+  }
+  contentTypeLabel(item: Assignment): string {
+    if (!item.resource_id) return 'Ejercicios';
+    switch (item.resource_type) {
+      case 'QUIZ':
+        return 'Quiz interactivo';
+      case 'EXERCISE':
+        return 'Ejercicio con entrega';
+      case 'HINT':
+        return 'Pista con entrega';
+      case 'FEEDBACK':
+        return 'Retroalimentación';
+      case 'EXAMPLE':
+        return 'Ejemplo guiado';
+      default:
+        return 'Material de estudio';
+    }
   }
 }

@@ -120,8 +120,9 @@ button {
   transition: all 180ms ease;
 
   &:hover:not(:disabled) {
-    background: var(--navy);
-    border-color: var(--navy);
+    background: var(--blue-soft);
+    color: var(--navy);
+    border-color: var(--blue);
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(0, 54, 114, 0.15);
   }

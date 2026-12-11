@@ -219,14 +219,8 @@
                     }
                   </select>
                   @if (profilePage(); as page) {
+                    <app-paginador label="Páginas de perfiles disponibles" [offset]="page.offset" [total]="page.total" [busy]="loadingProfiles()" (move)="loadProfiles($event)" />
                     @if (!page.total) { <p>Aún no tienes perfiles guardados. Puedes preparar sin perfil o registrar una observación.</p> }
-                    @if (page.total) {
-                      <nav class="profile-pagination" aria-label="Páginas de perfiles disponibles">
-                        <button type="button" class="secondary" (click)="loadProfiles(page.offset - page.limit)" [disabled]="loadingProfiles() || page.offset === 0">Perfiles anteriores</button>
-                        <span>{{ page.offset + 1 }}–{{ page.offset + page.items.length }} de {{ page.total }}</span>
-                        <button type="button" class="secondary" (click)="loadProfiles(page.offset + page.limit)" [disabled]="loadingProfiles() || page.offset + page.limit >= page.total">Más perfiles</button>
-                      </nav>
-                    }
                   }
                 </div>
               }
@@ -357,7 +351,7 @@
               <section aria-live="polite"><h3>Contexto preparado para el mismo recurso</h3>
                 @for (row of comparison(); track row.scope) {
                   <p><strong>{{ scopeLabels[row.scope] }}</strong> · {{ row.status === 'no_sources' ? 'Sin fuentes disponibles' : row.sources.length + ' fragmentos' }}</p>
-                  @for (source of row.sources; track $index) { <div>{{ source.title }} · {{ source.provider === 'wikipedia_es' ? 'Wikipedia' : 'Docente' }}</div> }
+                  @for (source of row.sources; track $index) { <div><span [appMathText]="source.title"></span> · {{ source.provider === 'wikipedia_es' ? 'Wikipedia' : 'Docente' }}</div> }
                 }
                 <p>La comparación muestra el contexto disponible antes de generar respuestas.</p>
               </section>
@@ -402,11 +396,11 @@
           }}
         </p>
         <h2 id="sources-title" tabindex="-1">
-          {{ label(prepared.resource_type) }} · {{ prepared.topic }}
+          {{ label(prepared.resource_type) }} · <span [appMathText]="prepared.topic"></span>
         </h2>
         <details class="learning-objective">
           <summary>Objetivo de aprendizaje</summary>
-          <p>{{ prepared.learning_objective }}</p>
+          <p [appMathText]="prepared.learning_objective"></p>
         </details>
         <div class="result-actions document-actions">
           @if (generation()?.resource) {
@@ -445,17 +439,17 @@
           <div class="status-note">
             <h3>Adaptación revisable</h3>
             <p>
-              {{ adaptation.profile.student_id }} · {{ adaptation.profile.topic }} ·
+              {{ adaptation.profile.student_id }} · <span [appMathText]="adaptation.profile.topic"></span> ·
               {{ adaptation.policy_version }}
             </p>
-            <p>{{ adaptation.reason }}</p>
+            <p [appMathText]="adaptation.reason"></p>
             <p>
               Dificultad solicitada: {{ difficultyLabel(adaptation.requested_difficulty) }}.
               Aplicada: {{ difficultyLabel(adaptation.effective_difficulty) }}.
             </p>
-            <p>{{ adaptation.guidance }}</p>
+            <p [appMathText]="adaptation.guidance"></p>
             @if (adaptation.focus_errors.length) {
-              <p>Foco: {{ adaptation.focus_errors.join(', ') }}</p>
+              <p>Foco: <span [appMathText]="adaptation.focus_errors.join(', ')"></span></p>
             }
             <p>
               Recursos sugeridos:
@@ -489,7 +483,7 @@
                 {{ source.source_kind === 'page' ? 'PÁGINA' : 'PÁRRAFO' }}
                 {{ source.source_index }}
               </p>
-              <h3>{{ source.document_title }}</h3>
+              <h3 [appMathText]="source.document_title"></h3>
               @if (source.course) {
                 <p>{{ source.course }} · Versión {{ source.version_number }}</p>
               }
@@ -498,7 +492,7 @@
                 <p role="status">Esta cita procede de una extracción anterior que puede cortar palabras. Revisa el original; puedes regenerar los fragmentos desde Documentos y crear un recurso nuevo.</p>
               }
               <a [href]="'/api/v1/documents/' + source.document_id + '/original' + (source.source_kind === 'page' ? '?visualizar=true#page=' + source.source_index : '')" target="_blank" rel="noopener">Consultar original ↗</a>
-              <blockquote style="white-space: pre-wrap; overflow-wrap: anywhere">{{ source.text }}</blockquote>
+              <blockquote style="white-space: pre-wrap; overflow-wrap: anywhere" [appMathText]="source.text"></blockquote>
               <details>
                 <summary>Referencia verificable</summary>
                 <dl>
@@ -516,15 +510,66 @@
               </details>
             </article>
           }
-          @if (prepared.sources.length > 5) {
-            <nav aria-label="Páginas de citas" class="actions">
-              <button type="button" (click)="sourceOffset.set(sourceOffset() - 5)" [disabled]="sourceOffset() === 0">Anteriores</button>
-              <span>Página {{ sourceOffset() / 5 + 1 }}</span>
-              <button type="button" (click)="sourceOffset.set(sourceOffset() + 5)" [disabled]="sourceOffset() + 5 >= prepared.sources.length">Siguientes</button>
-            </nav>
-          }
+          <app-paginador label="Páginas de citas" [offset]="sourceOffset()" [total]="prepared.sources.length" (move)="sourceOffset.set($event)" />
         </details>
         @if (!sent() || generating()) {
+          <div class="provider-selector">
+            <div class="provider-toggle-row">
+              <span>Cuenta de IA: <strong>{{ selectedSlotSummary() }}</strong></span>
+              <button
+                type="button"
+                class="secondary"
+                [disabled]="generating()"
+                [attr.aria-expanded]="providerPanelOpen()"
+                (click)="toggleProvidersPanel()"
+              >
+                {{ providerPanelOpen() ? 'Ocultar cuentas' : 'Elegir proveedor o cuenta' }}
+              </button>
+            </div>
+            @if (providerPanelOpen()) {
+              <div class="provider-panel">
+                @if (providersLoading()) {
+                  <p role="status">Consultando cuentas y modelos disponibles…</p>
+                } @else if (providersError()) {
+                  <p role="alert">{{ providersError() }}</p>
+                  <button type="button" class="secondary" (click)="loadProviders()">Reintentar</button>
+                } @else if (providersState(); as pool) {
+                  <p class="help">
+                    Capacidad total del día: {{ pool.total_remaining }} de {{ pool.total_daily_limit }} disponibles entre tus cuentas habilitadas.
+                  </p>
+                  <label for="ai-slot-select">Proveedor o cuenta</label>
+                  <select
+                    id="ai-slot-select"
+                    name="providerSlot"
+                    [ngModel]="selectedSlot"
+                    (ngModelChange)="onSlotChange($event)"
+                    [disabled]="generating()"
+                  >
+                    <option value="auto">Automático (rotación entre cuentas disponibles)</option>
+                    @for (slot of pool.slots; track slot.alias) {
+                      <option [value]="slot.alias" [disabled]="!slot.enabled">
+                        {{ slot.label }} ({{ slot.model }}) · {{ slot.enabled ? slot.remaining + '/' + slot.daily_limit + ' disponibles' : (slot.reason || 'Deshabilitada') }}
+                      </option>
+                    }
+                  </select>
+                  @if (selectedSlotInfo(); as activeSlot) {
+                    <label for="ai-model-select">Modelo para {{ activeSlot.label }}</label>
+                    <select
+                      id="ai-model-select"
+                      name="preferredModel"
+                      [(ngModel)]="selectedModel"
+                      [disabled]="generating()"
+                    >
+                      <option value="">Predeterminado ({{ activeSlot.model }})</option>
+                      @for (modelOption of activeSlot.available_models; track modelOption) {
+                        <option [value]="modelOption">{{ modelOption }}</option>
+                      }
+                    </select>
+                  }
+                }
+              </div>
+            }
+          </div>
           <p id="generation-availability" tabindex="-1" role="status">{{ generationUnavailableReason() || 'Generación disponible. Revisa las fuentes antes de enviar.' }}</p>
           <button id="generate-resource" type="button" [disabled]="generating() || !canGenerate()" aria-describedby="generation-availability" (click)="generate()">
             {{ generating() ? 'Generando…' : 'Generar recurso con estas fuentes' }}

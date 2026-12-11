@@ -74,7 +74,7 @@
               <li>
                 <div class="result-meta">
                   <span class="wiki-pill" aria-hidden="true">WIKIPEDIA ES</span>
-                  <span class="result-title">{{ item.title }}</span>
+                  <span class="result-title" [appMathText]="item.title"></span>
                 </div>
                 <button
                   type="button"
@@ -99,7 +99,7 @@
       <div class="preview-heading">
         <div>
           <span class="eyebrow">REVISIÓN DE ARTÍCULO</span>
-          <h2 id="external-preview" class="font-serif" tabindex="-1">{{ item.source.title }}</h2>
+          <h2 id="external-preview" class="font-serif" tabindex="-1" [appMathText]="item.source.title"></h2>
         </div>
         <a
           class="action-link secondary wiki-external-btn interactive-button"
@@ -136,7 +136,7 @@
 
       <details class="article-preview-details">
         <summary>Leer el texto que se incorporará</summary>
-        <pre>{{ item.text }}</pre>
+        <pre [appMathText]="item.text"></pre>
       </details>
 
       @if (imported(); as doc) {

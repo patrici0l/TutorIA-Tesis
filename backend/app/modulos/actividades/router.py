@@ -8,11 +8,14 @@ from sqlalchemy.orm import Session
 from app.base_datos.session import get_session
 from app.modulos.actividades.repository import AssignmentRepository
 from app.modulos.actividades.schemas import (
+    ActivitySubmissionDraft,
+    ActivitySubmissionResult,
     AssignmentDetail,
     AssignmentPage,
     AssignmentResult,
     AssignmentStatusChange,
     AssignmentSubmission,
+    BatchStatusChange,
     DeliveryConfirmation,
     RecipientSelection,
 )
@@ -90,12 +93,15 @@ def deliver(body: DeliveryConfirmation, user: CurrentUser, service: Service):
     recipients = resolve_recipients(body.selection, user, service)
     if [person["id"] for person in recipients] != body.recipient_ids:
         raise HTTPException(409, "Los destinatarios cambiaron. Revisa la entrega de nuevo.")
+    batch_id = body.activity.id
     for person in recipients:
         submission = AssignmentSubmission(
             **{
                 **body.activity.model_dump(),
                 "id": uuid5(body.activity.id, str(person["id"])),
                 "student_email": person["email"],
+                "batch_id": batch_id,
+                "target_group": body.selection.group,
             }
         )
         service.create(user, submission, commit=False)
@@ -103,9 +109,33 @@ def deliver(body: DeliveryConfirmation, user: CurrentUser, service: Service):
     return {"count": len(recipients)}
 
 
+@router.post("/batch/{batch_id}/status", dependencies=[Depends(require_client_header)])
+def change_batch_status(
+    batch_id: UUID,
+    change: BatchStatusChange,
+    user: CurrentUser,
+    service: Service,
+):
+    return service.change_batch_status(user, batch_id, change)
+
+
 @router.get("/{identifier}", response_model=AssignmentDetail)
 def detail(identifier: UUID, user: CurrentUser, service: Service):
     return service.detail(user, identifier)
+
+
+@router.post(
+    "/{identifier}/submit",
+    response_model=ActivitySubmissionResult,
+    dependencies=[Depends(require_client_header)],
+)
+def submit_activity(
+    identifier: UUID,
+    submission: ActivitySubmissionDraft,
+    user: CurrentUser,
+    service: Service,
+):
+    return service.submit_activity(user, identifier, submission)
 
 
 @router.post(

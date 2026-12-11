@@ -71,7 +71,7 @@
           @for (item of questions; track $index) {
             <li>
               <div class="result-row">
-                <strong>{{ item.topic }}</strong>
+                <strong [appMathText]="item.topic"></strong>
                 <span>{{
                   answers()[$index] === item.correctOption ? 'Respuesta correcta' : 'Para repasar'
                 }}</span>
@@ -87,7 +87,14 @@
           consultarlo en tu historial.
         </p>
       } @else {
-        <p class="save-note">Guarda el resultado antes de empezar otro intento o salir.</p>
+        <p class="save-note" role="status">
+          @if (saving()) {
+            Guardando tu resultado…
+          } @else {
+            <strong>Resultado pendiente de guardar.</strong>
+            {{ assignment ? 'Pulsa «Guardar resultado» para registrar tu entrega y compartirla con tu docente.' : 'Pulsa «Guardar resultado» para conservar este intento en tu historial.' }}
+          }
+        </p>
       }
       <div class="buttons result-actions">
         @if (!saved()) {
@@ -95,9 +102,17 @@
             {{ saving() ? 'Guardando…' : 'Guardar resultado' }}
           </button>
         }
-        <button type="button" class="secondary" (click)="restart()" [disabled]="saving()">
-          Volver a practicar
-        </button>
+        @if (
+          !assignment ||
+          assignment.max_attempts == null ||
+          assignment.attempts + (saved() ? 1 : 0) < assignment.max_attempts
+        ) {
+          <button type="button" class="secondary" (click)="restart()" [disabled]="saving()">
+            Volver a practicar
+          </button>
+        } @else {
+          <a class="secondary" routerLink="/practica">Seguir en práctica libre →</a>
+        }
         @if (saved()) {
           <button type="button" class="secondary" (click)="showHistory()">Ver mi historial</button>
         }
@@ -107,10 +122,15 @@
       }
     </section>
   } @else {
+    @if (assignment; as assigned) {
+      <p class="session-note">
+        Intentos guardados: {{ assigned.attempts }}{{ assigned.max_attempts != null ? ' de ' + assigned.max_attempts : ' (sin límite)' }}.
+      </p>
+    }
     <section class="panel" aria-labelledby="question-title">
       <div class="progress">
         <span>Pregunta {{ index() + 1 }} de {{ questions.length }}</span
-        ><span>{{ question().topic }}</span>
+        ><span [appMathText]="question().topic"></span>
       </div>
       <progress
         [value]="answers().length"
@@ -276,25 +296,7 @@
         </li>
       }
     </ol>
-    @if (page.total > page.limit) {
-      <div class="buttons history-pagination">
-        <button
-          type="button"
-          (click)="loadHistory(page.offset - page.limit)"
-          [disabled]="historyLoading() || page.offset === 0"
-        >
-          Anterior
-        </button>
-        <span>{{ page.offset + 1 }}–{{ page.offset + page.items.length }} de {{ page.total }}</span>
-        <button
-          type="button"
-          (click)="loadHistory(page.offset + page.limit)"
-          [disabled]="historyLoading() || page.offset + page.limit >= page.total"
-        >
-          Siguiente
-        </button>
-      </div>
-    }
+    <app-paginador label="Páginas del historial de práctica" [offset]="page.offset" [total]="page.total" [busy]="historyLoading()" (move)="loadHistory($event)" />
   }
 </section>
 @if (reviewing(); as attempt) {
@@ -306,14 +308,14 @@
     <p>Resultado guardado: {{ attempt.score }} de {{ attempt.answers.length }} aciertos.</p>
     @if (reviewAvailable()) {
       @if (reviewTopics().length) {
-        <p><strong>Conceptos para reforzar:</strong> {{ reviewTopics().join(', ') }}.</p>
+        <p><strong>Conceptos para reforzar:</strong>&ngsp;<span [appMathText]="reviewTopics().join(', ')"></span>.</p>
       } @else {
         <p>Respondiste correctamente estos ejercicios. Repasa el procedimiento de cada uno.</p>
       }
       <ol class="review-list">
         @for (item of reviewBank()!.questions; track $index) {
           <li>
-            <h3>{{ item.topic }}</h3>
+            <h3 [appMathText]="item.topic"></h3>
             <p><span [appMathText]="item.statement"></span></p>
             <p>
               <strong>Tu respuesta:</strong>
@@ -325,7 +327,7 @@
                   ? 'Respuesta correcta'
                   : 'Para repasar'
               }}</strong>
-              <p>{{ item.feedback[attempt.answers[$index]] }}</p>
+              <p [appMathText]="item.feedback[attempt.answers[$index]]"></p>
               <p>
                 <strong>Respuesta correcta:</strong>
                 <span [appMathText]="item.options[item.correctOption]"></span>

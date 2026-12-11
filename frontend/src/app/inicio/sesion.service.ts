@@ -11,11 +11,13 @@ export class AuthService {
   private readonly currentUser = signal<User | null>(null);
   readonly user = this.currentUser.asReadonly();
   readonly mode = signal<'mock' | 'cas' | null>(null);
+  readonly accounts = signal(false);
   readonly unavailable = signal(false);
 
   clear() {
     this.currentUser.set(null);
     this.mode.set(null);
+    this.accounts.set(false);
   }
   login(email: string, password: string) {
     return this.http.post<void>('/api/v1/auth/accounts/login', {email, password},
@@ -32,6 +34,7 @@ export class AuthService {
       tap((session) => {
         this.currentUser.set(session.user);
         this.mode.set(session.auth_mode);
+        this.accounts.set(!!session.accounts);
         this.unavailable.set(false);
       }),
     );

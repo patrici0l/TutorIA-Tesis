@@ -50,32 +50,12 @@
               Ver página {{ chunk.source_index }} del PDF con su formato original ↗
             </a>
           }
-          <p class="text">{{ chunk.text }}</p>
+          <p class="text" [appMathText]="chunk.text"></p>
         </li>
       }
     </ol>
 
     <!-- Paginación de Fragmentos -->
-    <nav class="pagination" aria-label="Páginas de fragmentos">
-      <button
-        class="interactive-button"
-        (click)="load(offset() - pageSize, true)"
-        [disabled]="offset() === 0 || loading()"
-      >
-        Anteriores
-      </button>
-
-      <span class="pagination-info">
-        {{ offset() + 1 }}–{{ offset() + chunks().length }} de {{ total() }}
-      </span>
-
-      <button
-        class="interactive-button"
-        (click)="load(offset() + pageSize, true)"
-        [disabled]="offset() + chunks().length >= total() || loading()"
-      >
-        Siguientes
-      </button>
-    </nav>
+    <app-paginador label="Páginas de fragmentos" [offset]="offset()" [total]="total()" [limit]="pageSize" [busy]="loading()" (move)="load($event, true)" />
   }
 </section>

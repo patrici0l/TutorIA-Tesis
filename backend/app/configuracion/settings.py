@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -31,17 +31,24 @@ class Settings(BaseSettings):
     embedding_timeout_seconds: int = Field(default=180, ge=30, le=180)
     llm_free_tier_confirmed: bool = False
     llm_paid_usage_confirmed: bool = False
-    llm_daily_request_limit: int = Field(default=5, ge=1, le=20)
+    llm_daily_request_limit: int = Field(default=5, ge=1, le=500)
+    llm_slot_daily_limit: int | None = Field(default=None, ge=1, le=500)
     llm_enabled: bool = False
     llm_default_provider: Literal["gemini", "openai", "claude"] = "gemini"
     llm_model: str = ""
+    gemini_model: str = ""
+    openai_model: str = ""
+    anthropic_model: str = ""
     gemini_api_key: SecretStr = Field(default=SecretStr(""), repr=False)
+    gemini_api_keys: SecretStr = Field(default=SecretStr(""), repr=False)
     openai_api_key: SecretStr = Field(default=SecretStr(""), repr=False)
+    openai_api_keys: SecretStr = Field(default=SecretStr(""), repr=False)
     anthropic_api_key: SecretStr = Field(default=SecretStr(""), repr=False)
+    anthropic_api_keys: SecretStr = Field(default=SecretStr(""), repr=False)
     llm_timeout_seconds: int = Field(default=30, ge=5, le=60)
     llm_max_input_chars: int = Field(default=12000, ge=1000, le=24000)
-    llm_max_output_tokens: int = Field(default=4096, ge=128, le=4096)
-    llm_requests_per_minute: int = Field(default=5, ge=1, le=10)
+    llm_max_output_tokens: int = Field(default=4096, ge=128, le=8192)
+    llm_requests_per_minute: int = Field(default=5, ge=1, le=60)
     auth_mode: Literal["mock", "cas"] = "mock"
     auth_mock_user: Literal["student", "teacher"] = "student"
     auth_cookie_secure: bool = False
@@ -59,6 +66,11 @@ class Settings(BaseSettings):
     cas_id_attribute: str = "uid"
     cas_first_name_attribute: str = "givenName"
     cas_last_name_attribute: str = "sn"
+
+    @field_validator("llm_slot_daily_limit", mode="before")
+    @classmethod
+    def parse_optional_slot_limit(cls, value):
+        return None if value == "" else value
 
     @model_validator(mode="after")
     def validate_chunking(self):
@@ -139,17 +151,28 @@ class Settings(BaseSettings):
 
     def validate_llm(self) -> None:
         from app.modulos.proveedores_ia.schemas import validate_model
+        from app.modulos.proveedores_ia.servicios.llm_pool import parse_provider_keys
 
         if not self.llm_enabled:
             return
         validate_model(self.llm_model)
-        key = {
-            "gemini": self.gemini_api_key,
-            "openai": self.openai_api_key,
-            "claude": self.anthropic_api_key,
-        }[self.llm_default_provider].get_secret_value()
-        if not key or key != key.strip() or any(ord(char) < 33 or ord(char) > 126 for char in key):
+        for extra_model in (self.gemini_model, self.openai_model, self.anthropic_model):
+            if extra_model:
+                validate_model(extra_model)
+        provider_secrets = {
+            "gemini": (self.gemini_api_key, self.gemini_api_keys),
+            "openai": (self.openai_api_key, self.openai_api_keys),
+            "claude": (self.anthropic_api_key, self.anthropic_api_keys),
+        }
+        primary, multi = provider_secrets[self.llm_default_provider]
+        parsed_default = parse_provider_keys(primary, multi, strict_primary=True)
+        if not parsed_default:
             raise ValueError("Configura la clave del proveedor exclusivamente en el backend")
+        for prov, (prim, ext) in provider_secrets.items():
+            if prov != self.llm_default_provider and (
+                prim.get_secret_value() or ext.get_secret_value()
+            ):
+                parse_provider_keys(prim, ext, strict_primary=True)
 
     def allowed_domains(self) -> list[str]:
         return [

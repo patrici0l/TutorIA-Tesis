@@ -1,3 +1,4 @@
+import { MathTextDirective } from '../compartido/texto-matematico.directive';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
@@ -10,7 +11,7 @@ import type { LearningCourse } from './solicitar';
 
 @Component({
   selector: 'app-student-home',
-  imports: [RouterLink, DatePipe],
+  imports: [MathTextDirective, RouterLink, DatePipe],
   templateUrl: './inicio.html',
   styleUrl: './inicio.scss',
 })

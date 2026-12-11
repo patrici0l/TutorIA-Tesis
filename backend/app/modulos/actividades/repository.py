@@ -1,8 +1,8 @@
 # Restringe actividades a docente o destinatario y conserva resultados y material.
-from sqlalchemy import func, select
+from sqlalchemy import case, func, literal, select
 from sqlalchemy.dialects.postgresql import insert
 
-from app.modulos.actividades.models import PracticeAssignment
+from app.modulos.actividades.models import ActivitySubmission, PracticeAssignment
 from app.modulos.contenidos.models import ContentGeneration
 from app.modulos.practica.models import PracticeAttempt
 from app.modulos.usuarios.models import User
@@ -57,22 +57,140 @@ class AssignmentRepository:
             .execution_options(populate_existing=True)
         )
 
+    def lock_batch(self, teacher, batch_id):
+        return self.db.scalars(
+            select(PracticeAssignment)
+            .where(
+                PracticeAssignment.teacher_id == teacher,
+                PracticeAssignment.batch_id == batch_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).all()
+
+    def lock_student_assignment(self, student_id, identifier):
+        return self.db.scalar(
+            select(PracticeAssignment)
+            .where(
+                PracticeAssignment.id == identifier,
+                PracticeAssignment.student_id == student_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+
+    def submission_by_id(self, submission_id):
+        return self.db.get(ActivitySubmission, submission_id)
+
+    def submission_count(self, student_id, assignment_id):
+        return (
+            self.db.scalar(
+                select(func.count())
+                .select_from(ActivitySubmission)
+                .where(
+                    ActivitySubmission.student_id == student_id,
+                    ActivitySubmission.assignment_id == assignment_id,
+                )
+            )
+            or 0
+        )
+
+    def create_submission(
+        self,
+        *,
+        submission_id,
+        assignment_id,
+        student_id,
+        resource_type,
+        answers,
+        response_text,
+        completed,
+        score,
+        max_score,
+    ):
+        self.db.execute(
+            insert(ActivitySubmission)
+            .values(
+                id=submission_id,
+                assignment_id=assignment_id,
+                student_id=student_id,
+                resource_type=resource_type,
+                answers=answers,
+                response_text=response_text,
+                completed=completed,
+                score=score,
+                max_score=max_score,
+            )
+            .on_conflict_do_nothing(index_elements=["id"])
+        )
+        row = self.db.get(ActivitySubmission, submission_id)
+        self.db.commit()
+        return row
+
     def change_status(self, row, status):
         if row.status != status:
             row.status = status
             row.status_changed_at = func.now()
         self.db.commit()
 
+    def change_batch_status(self, rows, status):
+        for row in rows:
+            if row.status != status:
+                row.status = status
+                row.status_changed_at = func.now()
+        self.db.commit()
+
     def query(self, user):
-        attempts = (
+        practice_attempts = (
             select(func.count())
             .where(PracticeAttempt.assignment_id == PracticeAssignment.id)
             .scalar_subquery()
         )
-        best = (
+        practice_best = (
             select(func.max(PracticeAttempt.score))
             .where(PracticeAttempt.assignment_id == PracticeAssignment.id)
             .scalar_subquery()
+        )
+        practice_last = (
+            select(func.max(PracticeAttempt.created_at))
+            .where(PracticeAttempt.assignment_id == PracticeAssignment.id)
+            .scalar_subquery()
+        )
+        activity_attempts = (
+            select(func.count())
+            .where(ActivitySubmission.assignment_id == PracticeAssignment.id)
+            .scalar_subquery()
+        )
+        activity_best = (
+            select(func.max(ActivitySubmission.score))
+            .where(ActivitySubmission.assignment_id == PracticeAssignment.id)
+            .scalar_subquery()
+        )
+        activity_max_score = (
+            select(func.max(ActivitySubmission.max_score))
+            .where(ActivitySubmission.assignment_id == PracticeAssignment.id)
+            .scalar_subquery()
+        )
+        activity_last = (
+            select(func.max(ActivitySubmission.created_at))
+            .where(ActivitySubmission.assignment_id == PracticeAssignment.id)
+            .scalar_subquery()
+        )
+        attempts_expr = case(
+            (PracticeAssignment.version == "resource-v1", activity_attempts),
+            else_=practice_attempts,
+        )
+        best_expr = case(
+            (PracticeAssignment.version == "resource-v1", activity_best),
+            else_=practice_best,
+        )
+        max_score_expr = case(
+            (PracticeAssignment.version == "resource-v1", activity_max_score),
+            else_=literal(3),
+        )
+        last_expr = case(
+            (PracticeAssignment.version == "resource-v1", activity_last),
+            else_=practice_last,
         )
         return (
             select(
@@ -85,12 +203,19 @@ class AssignmentRepository:
                 .label("resource_type"),
                 PracticeAssignment.title,
                 PracticeAssignment.instructions,
+                PracticeAssignment.max_attempts,
+                PracticeAssignment.batch_id,
+                PracticeAssignment.target_group,
                 PracticeAssignment.created_at,
                 PracticeAssignment.status,
                 PracticeAssignment.status_changed_at,
                 User.institutional_email.label("student_email"),
-                attempts.label("attempts"),
-                best.label("best_score"),
+                func.trim(func.concat(User.nombre, " ", User.apellido)).label("student_name"),
+                attempts_expr.label("attempts"),
+                best_expr.label("best_score"),
+                max_score_expr.label("max_score"),
+                (attempts_expr > 0).label("completed"),
+                last_expr.label("last_submitted_at"),
             )
             .join(User, User.id == PracticeAssignment.student_id)
             .where(self.scope(user))
@@ -109,16 +234,71 @@ class AssignmentRepository:
             # El acceso depende de la asignación, no de un recurso indicado por el alumno.
             resource = self.db.get(ContentGeneration, row["resource_id"])
             result.update(resource=resource.resource, sources=resource.sources_snapshot)
+        if row["version"] == "resource-v1":
+            entries = self.db.scalars(
+                select(ActivitySubmission)
+                .where(ActivitySubmission.assignment_id == identifier)
+                .order_by(ActivitySubmission.created_at.desc(), ActivitySubmission.id.desc())
+            ).all()
+            result["submissions"] = [
+                {
+                    "id": item.id,
+                    "source": "activity",
+                    "answers": item.answers,
+                    "response_text": item.response_text,
+                    "completed": item.completed,
+                    "score": item.score,
+                    "max_score": item.max_score,
+                    "created_at": item.created_at,
+                }
+                for item in entries
+            ]
+        else:
+            entries = self.db.scalars(
+                select(PracticeAttempt)
+                .where(PracticeAttempt.assignment_id == identifier)
+                .order_by(PracticeAttempt.created_at.desc(), PracticeAttempt.id.desc())
+            ).all()
+            result["submissions"] = [
+                {
+                    "id": item.id,
+                    "source": "practice",
+                    "answers": item.answers,
+                    "response_text": None,
+                    "completed": True,
+                    "score": item.score,
+                    "max_score": 3,
+                    "created_at": item.created_at,
+                }
+                for item in entries
+            ]
         return result
+
+    def batch_summaries(self, user, batch_ids):
+        if not batch_ids:
+            return {}
+        assignments = self.query(user).where(PracticeAssignment.batch_id.in_(batch_ids)).subquery()
+        a = assignments.c
+        query = select(
+            a.batch_id, func.count().label("total"),
+            func.count().filter(a.attempts > 0).label("completed"),
+            func.sum(a.attempts).label("attempts"), func.avg(a.best_score).label("average"),
+            func.max(a.max_score).label("max_score"),
+            case((func.min(a.status) == func.max(a.status), func.min(a.status))).label("uniform_status"),
+        ).group_by(a.batch_id)
+        return {row["batch_id"]: row for row in self.db.execute(query).mappings()}
 
     def page(self, user, offset, limit, pending=False):
         filters = []
         if pending:
             filters = [
-                PracticeAssignment.status == "open", PracticeAssignment.resource_id.is_(None),
-                ~select(PracticeAttempt.id).where(
-                    PracticeAttempt.assignment_id == PracticeAssignment.id
-                ).exists(),
+                PracticeAssignment.status == "open",
+                ~select(PracticeAttempt.id)
+                .where(PracticeAttempt.assignment_id == PracticeAssignment.id)
+                .exists(),
+                ~select(ActivitySubmission.id)
+                .where(ActivitySubmission.assignment_id == PracticeAssignment.id)
+                .exists(),
             ]
         rows = (
             self.db.execute(

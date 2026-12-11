@@ -173,26 +173,7 @@
             </li>
           }
         </ul>
-        @if (records.total) {
-          <nav aria-label="Páginas de perfiles">
-            <button
-              type="button"
-              [disabled]="busy() || !records.offset"
-              (click)="load(records.offset - records.limit)"
-            >
-              Anteriores</button
-            ><span
-              >{{ records.offset + 1 }}–{{ records.offset + records.items.length }} de
-              {{ records.total }}</span
-            ><button
-              type="button"
-              [disabled]="busy() || records.offset + records.limit >= records.total"
-              (click)="load(records.offset + records.limit)"
-            >
-              Siguientes
-            </button>
-          </nav>
-        }
+        <app-paginador label="Páginas de perfiles" [offset]="records.offset" [total]="records.total" [busy]="busy()" (move)="load($event)" />
       } @else {
         <p>Consulta tus perfiles guardados con «Actualizar lista».</p>
       }

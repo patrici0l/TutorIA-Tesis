@@ -1,33 +1,12 @@
-# Generación de contenidos educativos
+# Generación de contenidos educativos (TutorIA)
 
-Avance local de [v0.3: ejemplos, pistas y fuentes externas](versionesDM/Version-0.3.md).
-La conexión con Wikipedia se abre desde **Documentos → Buscar fuentes externas**;
-requiere la migración `0018_external_sources` y reconstruir la aplicación local.
-El estudiante ya puede **Solicitar contenido**. Requiere la migración
-`0019_student_content`. El profesor habilita primero la asignatura en
-**Explorar → Acceso de estudiantes**, indicando el correo de una cuenta que ya haya
-iniciado sesión. Se comparten únicamente los materiales habilitados de ese profesor
-y esa materia, incluidos los que habilite después; no se publican documentos por dar acceso.
+Estado actual: [v0.3 técnicamente lista](versionesDM/Version-0.3.md) (migración `0020_activities_and_llm_pool`); únicamente queda pendiente la integración de **CAS real y usuarios institucionales UPS** al recibir el servidor, además de la evaluación piloto con corpus final.
 
-El estudiante elige asignatura y profesor, tipo de ayuda, tema y objetivo. **Buscar apoyo
-en mis materiales** guarda una preparación con fuentes sin llamar al LLM. **Generar
-contenido** realiza el envío explícito si está habilitado y hay cupo. **Mis solicitudes**
-permite reabrir preparaciones y resultados. Para feedback debe escribir su respuesta;
-para una pista debe incluir el enunciado. Los ejercicios y cuestionarios solicitados
-son de autoestudio y permiten consultar soluciones, no son exámenes con claves ocultas.
+- **Docente:** carga y valida fuentes (PDF/DOCX/TXT, Wikipedia en español, fichas CORE), prepara y genera los 6 tipos de recurso con RAG (E5 + pgvector) usando una o varias cuentas API (Gemini, OpenAI, Claude), configura perfiles y simulación (`/perfiles`), habilita acceso por estudiante/asignatura y asigna actividades con límite opcional de intentos, entregas registradas y seguimiento individual o por paralelo (`G3`/`G24`).
+- **Estudiante:** consulta materiales autorizados, solicita ayuda propia con sus fuentes, practica en bancos fijos y resuelve quizzes, ejercicios con respuesta escrita o lecturas asignadas con control de intentos.
+- **Cuentas locales:** soporta modo `accounts` (cuentas individuales semilla) o `mock` (sesiones demo por rol en desarrollo).
 
-Retirar el acceso bloquea nuevas preparaciones y el envío de las pendientes; conserva
-el historial anterior. Retirar un documento también invalida preparaciones que lo usan.
-Los permisos se verifican en servidor, no solo en la pantalla. El cupo de IA sigue
-siendo compartido. No hay adaptación automática al perfil del estudiante ni matrícula
-institucional: esas integraciones siguen pendientes.
-
-En modo demo las cuentas se comparten por rol. El correo del estudiante se muestra en
-**Solicitar contenido** (por defecto `estudiante.demo@example.org`); su historial también
-es compartido entre quienes usen ese rol. Login institucional y despliegue continúan
-pendientes con el tutor.
-
- Generación, consulta y trazabilidad de recursos mediante IA y RAG.
+Generación, consulta y trazabilidad de recursos mediante IA y RAG.
 
 ## Componentes
 
@@ -60,9 +39,10 @@ Comprueba el arranque con `docker compose --env-file licencias/secure_data.env p
 ## Iniciar sin Docker (Windows)
 
 En este equipo ya están preparados Python, las dependencias, el modelo y PostgreSQL
-18 con pgvector. La base nativa `tutoria_localdev` usa el puerto 5432 y está migrada
-a `0019_student_content`. Es independiente de la base de Docker: los documentos y
-recursos de un entorno no aparecen automáticamente en el otro.
+18 con pgvector. La base nativa `tutoria_localdev` usa el puerto 5432 y puede
+actualizarse a `0020_activities_and_llm_pool` con `alembic upgrade head`. Es
+independiente de la base de Docker: los documentos y recursos de un entorno no
+aparecen automáticamente en el otro.
 
 Abre PowerShell en `C:\C_PROJECTS\TESIS COMPUTACION\TutorIA-Lucero`.
 Si Docker está ejecutando el proyecto, detén sus contenedores para liberar los puertos
@@ -182,6 +162,15 @@ este catálogo no calcula el perfil ni sustituye el contrato del motor de ADAPTI
 
 Se conservan identificadores existentes de base de datos, proyecto Compose y respaldos para mantener acceso a los datos. No representan el nombre del producto. Las cookies y la cabecera del cliente usan el identificador neutro `prototipo`; las sesiones anteriores requieren iniciar sesión otra vez.
 
+## Pool multi-API, actividades ampliadas y perfiles (v0.3)
+
+Requiere migración `0020_activities_and_llm_pool` (`alembic upgrade head`).
+
+- **Múltiples claves/cuentas IA:** además de `GEMINI_API_KEY`, `OPENAI_API_KEY` y `ANTHROPIC_API_KEY`, puedes agregar cuentas adicionales separadas por comas en `GEMINI_API_KEYS`, `OPENAI_API_KEYS` o `ANTHROPIC_API_KEYS` (formato `clave` o `alias:clave`) dentro de `licencias/secure_data.env` / `licencias/backend.env`, más modelos por proveedor (`GEMINI_MODEL`, `OPENAI_MODEL`, `ANTHROPIC_MODEL`) y `LLM_SLOT_DAILY_LIMIT`. El sistema rota automáticamente las cuentas activas o permite elegir cuenta/modelo en **Recursos**; OpenAI y Claude requieren `LLM_PAID_USAGE_CONFIRMED=true`.
+- **Actividades con límite y entrega:** las asignaciones admiten `max_attempts` opcional y guardan intentos de práctica fija, quizzes IA calificados en servidor, respuestas escritas y lecturas completadas, con seguimiento individual o agrupado por paralelo (`G3`/`G24`) y copia de enlace directo.
+- **Perfiles y simulación:** `/perfiles` integra en pestañas **Perfiles de aprendizaje** y **Simulación por clase** conectados con **Recursos**.
+- **Pendiente institucional:** autenticación CAS real y usuarios institucionales UPS (en espera de servidor).
+
 ## Validación
 
 Backend: pytest y Ruff. Frontend: `npm test -- --watch=false` y `npm run build`.
@@ -205,10 +194,8 @@ Comprobar una copia con `./infraestructura/scripts/verify-local-backup.ps1 -Back
 Frontend: [instrucciones](frontend/README.md). Para backend directo, ejecutar desde backend con sus dependencias instaladas; carga licencias/backend.env mediante una ruta independiente del directorio actual. Docker recibe la configuración de licencias/secure_data.env. La única plantilla es `.env.example`, sin claves reales. Para backend directo, copiarla a `licencias/backend.env`, cambiar `DB_HOST=localhost` y configurar una base accesible desde el equipo: PostgreSQL de Compose está disponible en `127.0.0.1:5433` (`DB_PORT=5433` para el backend directo). No sobrescribir archivos privados existentes.
 
 
-## Versión 0.2
+## Referencias por versión
 
-La búsqueda y preparación de recursos requieren asignatura y materiales habilitados. Después de procesar, indexar y revisar una versión, usar **Habilitar como fuente** en sus detalles. **Retirar de recursos** conserva el original y evita nuevas recuperaciones; las preparaciones pendientes con esa fuente deben rehacerse. Los materiales anteriores a esta actualización necesitan habilitación explícita.
-
-Claude utiliza el adaptador existente y requiere modelo, clave y confirmación de presupuesto mediante `LLM_PAID_USAGE_CONFIRMED=true`, además de `LLM_ENABLED=true` y `LLM_DEFAULT_PROVIDER=claude`. La plantilla mantiene los envíos deshabilitados. No se asigna un costo cero a Claude.
-
-Alcance, API, pruebas, archivos nuevos y pendientes de aceptación: [versión 0.2](versionesDM/Version-0.2.md).
+- [Versión 0.1](versionesDM/Version-0.1.md): ingesta documental, versiones, aislamiento por asignatura y consulta textual.
+- [Versión 0.2](versionesDM/Version-0.2.md): habilitación Gold de fuentes, RAG semántico, adaptación básica y soporte multi-proveedor.
+- [Versión 0.3](versionesDM/Version-0.3.md) y [rúbrica](versionesDM/Rubrica-versiones.md): seis recursos, Wikipedia/CORE, solicitudes estudiantiles, pool multi-API, entregas ampliadas y perfiles unificados.

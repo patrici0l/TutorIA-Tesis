@@ -1,3 +1,5 @@
+import { PaginadorComponent } from '../compartido/actividades/paginador';
+import { MathTextDirective } from '../compartido/texto-matematico.directive';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -8,7 +10,7 @@ import type { LearningCourse } from './solicitar';
 interface CourseSource { id: string; title: string; version_number: number }
 
 @Component({
-  imports: [RouterLink],
+  imports: [PaginadorComponent, MathTextDirective, RouterLink],
   templateUrl: './materias.html',
   styleUrl: './materias.scss',
 })
@@ -20,6 +22,7 @@ export class CoursesComponent {
   readonly selected = signal<LearningCourse | null>(null);
   readonly courseError = signal(false);
   readonly sourceError = signal(false);
+  readonly sourceOffset = signal(0);
   readonly sources = signal<CourseSource[] | null>(null);
   readonly tabs = ['Resumen y apoyo', 'Autoevaluación', 'Fuentes del docente'] as const;
   readonly tab = signal<(typeof this.tabs)[number]>('Resumen y apoyo');
@@ -35,6 +38,7 @@ export class CoursesComponent {
     this.sourceRequest?.unsubscribe();
     this.selected.set(course);
     this.tab.set('Resumen y apoyo');
+    this.sourceOffset.set(0);
     this.sources.set(null);
     this.sourceError.set(false);
   }

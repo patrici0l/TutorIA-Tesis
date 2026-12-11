@@ -1,3 +1,5 @@
+import { PaginadorComponent } from '../../compartido/actividades/paginador';
+import { MathTextDirective } from '../../compartido/texto-matematico.directive';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AssignmentListState } from '../../compartido/actividades/lista-actividades.state';
@@ -9,7 +11,7 @@ import {
 } from '../../compartido/actividades/actividades.model';
 @Component({
   selector: 'app-student-assignments',
-  imports: [RouterLink, DatePipe, FormsModule],
+  imports: [PaginadorComponent, MathTextDirective, RouterLink, DatePipe, FormsModule],
   providers: [AssignmentListState],
   templateUrl: './actividades.html',
   styleUrls: ['./actividades.scss', './listado.scss'],
@@ -32,13 +34,23 @@ export class StudentAssignmentsComponent implements OnInit {
     ),
   );
   actionLabel(item: Assignment) {
-    return item.resource_type === 'QUIZ' ? 'Responder quiz' : item.resource_id
-      ? 'Ver recurso'
-      : item.status !== 'open'
-        ? 'Ver resultados'
-        : item.attempts
-          ? 'Volver a practicar'
-          : 'Resolver actividad';
+    if (item.resource_type === 'QUIZ') {
+      const limitHit = item.max_attempts != null && item.attempts >= item.max_attempts;
+      if (item.status !== 'open' || limitHit) return 'Ver entrega';
+      return item.attempts ? 'Volver a responder' : 'Responder quiz';
+    }
+    if (item.resource_id) {
+      if (item.status !== 'open') return 'Ver recurso';
+      if (['EXERCISE', 'HINT', 'FEEDBACK'].includes(item.resource_type ?? '')) {
+        return item.attempts ? 'Ver o enviar respuesta' : 'Resolver actividad';
+      }
+      return item.completed ? 'Revisar material' : 'Abrir y completar';
+    }
+    return item.status !== 'open' || (item.max_attempts != null && item.attempts >= item.max_attempts)
+      ? 'Ver resultados'
+      : item.attempts
+        ? 'Volver a practicar'
+        : 'Resolver actividad';
   }
   ngOnInit() {
     this.load();

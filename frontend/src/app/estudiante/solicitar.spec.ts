@@ -7,15 +7,17 @@ import { StudentContentComponent } from './solicitar';
 
 describe('Solicitudes del estudiante', () => {
   const user = signal({ rol: 'student', institutional_email: 'estudiante@est.ups.edu.ec' });
+  const accounts = signal(false);
   let http: HttpTestingController;
   beforeEach(() => {
     user.set({ rol: 'student', institutional_email: 'estudiante@est.ups.edu.ec' });
+    accounts.set(false);
     TestBed.configureTestingModule({
       imports: [StudentContentComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { user, mode: signal('mock') } },
+        { provide: AuthService, useValue: { user, mode: signal('mock'), accounts } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -25,9 +27,34 @@ describe('Solicitudes del estudiante', () => {
     const f = TestBed.createComponent(StudentContentComponent);
     http.expectOne('/api/v1/learning/courses').flush(courses);
     http.expectOne('/api/v1/learning/quota').flush({ enabled: true, remaining: 3 });
-    http.expectOne('/api/v1/learning/history?offset=0').flush({ items: [], total: 0, offset: 0, limit: 10 });
+    http.expectOne('/api/v1/learning/history?offset=0&limit=5').flush({ items: [], total: 0, offset: 0, limit: 5 });
     return f;
   }
+  it('abre la última página de solicitudes y permite volver con las flechas', () => {
+    const fixture = setup();
+    const component = fixture.componentInstance;
+    const rows = Array.from({length: 6}, (_, i) => ({
+      id: String(i), topic: 'Solicitud ' + (i + 1), status: 'prepared', resource_type: 'EXAMPLE',
+    }));
+    component.loadHistory();
+    http.expectOne('/api/v1/learning/history?offset=0&limit=5')
+      .flush({items: rows.slice(0, 5), total: 6, offset: 0, limit: 5});
+    fixture.detectChanges();
+    const nav = fixture.nativeElement.querySelector('nav[aria-label="Páginas de mis solicitudes"]');
+    const next = nav.querySelector('button[aria-label="Siguiente"]');
+    const previous = nav.querySelector('button[aria-label="Anterior"]');
+    expect(previous.disabled).toBe(true);
+    next.click();
+    http.expectOne('/api/v1/learning/history?offset=5&limit=5')
+      .flush({items: rows.slice(5), total: 6, offset: 5, limit: 5});
+    fixture.detectChanges();
+    expect(next.disabled).toBe(true);
+    expect(nav.textContent).toContain('6–6 de 6');
+    expect(fixture.nativeElement.querySelectorAll('.history-list li')).toHaveLength(1);
+    previous.click();
+    http.expectOne('/api/v1/learning/history?offset=0&limit=5')
+      .flush({items: rows.slice(0, 5), total: 6, offset: 0, limit: 5});
+  });
   it('exige respuesta para feedback y no envía materia, docente o perfil elegidos por cliente', () => {
     const c = setup().componentInstance;
     c.accessId = 'access';
@@ -60,7 +87,7 @@ describe('Solicitudes del estudiante', () => {
     c.objective = 'Entender la regla';
     c.prepare();
     http.expectOne('/api/v1/learning/prepare').flush({ id: 'preparation', sources: [] });
-    http.expectOne('/api/v1/learning/history?offset=0').flush({ items: [], total: 0 });
+    http.expectOne('/api/v1/learning/history?offset=0&limit=5').flush({ items: [], total: 0 });
     http.expectNone('/api/v1/learning/preparation/generate');
     c.generate();
     c.generate();
@@ -68,7 +95,7 @@ describe('Solicitudes del estudiante', () => {
       .expectOne('/api/v1/learning/preparation/generate')
       .flush({ status: 'failed', resource: null, message: 'Respuesta inválida.' });
     http.expectOne('/api/v1/learning/quota').flush({ enabled: true, remaining: 2 });
-    http.expectOne('/api/v1/learning/history?offset=0').flush({ items: [], total: 0 });
+    http.expectOne('/api/v1/learning/history?offset=0&limit=5').flush({ items: [], total: 0 });
     c.generate();
     http.expectNone('/api/v1/learning/preparation/generate');
     expect(c.message()).toBe('Respuesta inválida.');
@@ -128,7 +155,7 @@ describe('Solicitudes del estudiante', () => {
         },
       ],
     });
-    http.expectOne('/api/v1/learning/history?offset=0').flush({ items: [], total: 0, offset: 0, limit: 10 });
+    http.expectOne('/api/v1/learning/history?offset=0&limit=5').flush({ items: [], total: 0, offset: 0, limit: 5 });
     f.detectChanges();
 
     expect(c.activeView()).toBe('detail');
@@ -149,7 +176,7 @@ describe('Solicitudes del estudiante', () => {
       },
     });
     http.expectOne('/api/v1/learning/quota').flush({ enabled: true, daily_limit: 5, remaining: 2 });
-    http.expectOne('/api/v1/learning/history?offset=0').flush({ items: [], total: 0, offset: 0, limit: 10 });
+    http.expectOne('/api/v1/learning/history?offset=0&limit=5').flush({ items: [], total: 0, offset: 0, limit: 5 });
     f.detectChanges();
 
     expect(c.currentStep()).toBe(3);
@@ -208,10 +235,18 @@ describe('Solicitudes del estudiante', () => {
     c.objective = 'Entender la regla';
     c.prepare();
     http.expectOne('/api/v1/learning/prepare').flush({ id: 'preparation', sources: [] });
-    http.expectOne('/api/v1/learning/history?offset=0').flush({ items: [], total: 0 });
+    http.expectOne('/api/v1/learning/history?offset=0&limit=5').flush({ items: [], total: 0 });
     f.detectChanges();
 
     expect(f.nativeElement.querySelector('#student-sources')).not.toBeNull();
     expect(f.nativeElement.textContent).toContain('No se encontraron fragmentos para esta solicitud.');
+  });
+  it('oculta el aviso de cuenta demo compartida cuando el acceso usa cuentas individuales', () => {
+    const f = setup();
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.demo-banner')).not.toBeNull();
+    accounts.set(true);
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.demo-banner')).toBeNull();
   });
 });

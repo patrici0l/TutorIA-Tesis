@@ -213,3 +213,105 @@ td {
     flex-wrap: wrap;
   }
 }
+
+
+.tracking-mode-bar {
+  display: inline-flex;
+  gap: 8px;
+  margin: 12px 0 4px;
+
+  [aria-pressed='true'] {
+    background: var(--navy);
+    color: #ffffff;
+    border-color: var(--navy);
+  }
+}
+
+.action-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.batch-list {
+  display: grid;
+  gap: 16px;
+}
+
+.batch-card {
+  padding: 18px 20px;
+}
+
+.batch-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+
+  h3 {
+    margin: 0 0 4px;
+    font-size: 1.05rem;
+    color: var(--navy);
+  }
+}
+
+.batch-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.batch-confirm {
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid var(--border-dark, var(--border));
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.teacher-submissions {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 10px;
+
+  > li {
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+}
+
+.sub-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.student-quote {
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--blue);
+  background: #ffffff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.answer-breakdown {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+}

@@ -2,6 +2,8 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import {
+  ActivitySubmissionPayload,
+  ActivitySubmissionResult,
   Assignment,
   AssignmentPage,
   AssignmentStatus,
@@ -32,14 +34,35 @@ export class AssignmentService {
   }
   deliver(activity: AssignmentSubmission, selection: RecipientSelection, recipients: DeliveryRecipient[]) {
     return this.http.post<{ count: number }>('/api/v1/practice/assignments/deliver', {
-      activity: { id: activity.id, title: activity.title, version: activity.version, instructions: activity.instructions, resource_id: activity.resource_id },
+      activity: {
+        id: activity.id,
+        title: activity.title,
+        version: activity.version,
+        instructions: activity.instructions,
+        resource_id: activity.resource_id,
+        ...(activity.max_attempts !== undefined && activity.max_attempts !== null
+          ? { max_attempts: activity.max_attempts }
+          : {}),
+      },
       selection, recipient_ids: recipients.map(person => person.id),
     });
+  }
+  submitActivity(assignmentId: string, payload: ActivitySubmissionPayload) {
+    return this.http.post<ActivitySubmissionResult>(
+      '/api/v1/practice/assignments/' + encodeURIComponent(assignmentId) + '/submit',
+      payload,
+    );
   }
   changeStatus(item: Assignment, status: AssignmentStatus) {
     return this.http.post<Assignment>(
       '/api/v1/practice/assignments/' + encodeURIComponent(item.id) + '/status',
       { status, expected_status: item.status },
+    );
+  }
+  changeBatchStatus(batchId: string, status: AssignmentStatus, expectedStatus: AssignmentStatus, total: number) {
+    return this.http.post<{ batch_id: string; updated: number; status: AssignmentStatus }>(
+      '/api/v1/practice/assignments/batch/' + encodeURIComponent(batchId) + '/status',
+      { status, expected_status: expectedStatus, expected_total: total },
     );
   }
 }

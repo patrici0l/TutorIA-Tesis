@@ -46,12 +46,14 @@ Esta propuesta incorpora la validación del login real y conserva el alcance v0.
 | Criterio | Peso | Punto de partida | Criterio de aceptación propuesto |
 |---|---:|---|---|
 | Login real institucional | 20 | Adaptador CAS y pruebas locales; conexión institucional pendiente | Acceso autorizado de docente y estudiante; ticket inválido, vencido y reutilizado rechazado; callback y sesión verificados |
-| Roles, aislamiento y sesiones reales | 15 | Controles locales existentes | Identidad y rol validados con contrato institucional; accesos cruzados rechazados; cierre local y caducidad comprobados |
+| Roles, aislamiento y sesiones reales | 15 | Validado en local con tres cuentas sintéticas: cambio de sesión, historial privado y acceso a actividades por propietario. Pendiente con identidades UPS | Identidad y rol validados con contrato institucional; accesos cruzados rechazados; cierre local y caducidad comprobados |
 | Contrato de integración ADAPTIA | 10 | Acuerdos institucionales pendientes | Validación de contrato, identificadores, autenticación entre servicios y respuesta estándar con responsables |
-| Completar los seis recursos del plan | 15 | Hay capacidades parciales adelantadas | Explicación, ejemplo, ejercicio, cuestionario, pista y feedback solicitables y revisados |
+| Completar los seis recursos del plan | 15 | Seis tipos completos (`0018`–`0020`), pool multi-API y entregas ampliadas | Explicación, ejemplo, ejercicio, cuestionario, pista y feedback solicitables y revisados con el tutor |
 | Evaluar tres LLM en dos asignaturas | 15 | Hay adaptadores; evaluación comparativa pendiente | Ejecuciones reales bajo casos y parámetros acordados; registrar calidad, tiempos, tokens y costo disponible |
 | Fuentes externas y condiciones con/sin RAG | 10 | Pendiente de aceptación dentro de este hito | Fuentes autorizadas, fijas y trazables; comparar sin RAG, RAG docente y RAG docente + externas |
-| Piloto docente/estudiante y preparación de evaluación | 15 | Demo remota disponible; piloto formal pendiente | Casos, perfiles, corpus y rúbrica congelados; resultados y problemas registrados; casos piloto separados de finales |
+| Piloto docente/estudiante y preparación de evaluación | 15 | Recorrido automatizado local aprobado: guardado explícito, desglose del paralelo con filtro y conservación de intentos tras el cierre. Pendiente observación de usuarios sin ayuda | Observar el recorrido sin ayuda, registrar incidencias y obtener aceptación del tutor. Fijar casos, perfiles, corpus y rúbrica, separando los casos piloto de los finales |
+
+**Evidencia local del 10/12/2026.** Pasaron las 193 pruebas unitarias del frontend y los cuatro recorridos en Chromium. En G3, con una sola fila visible, el docente confirmó el cierre para dos estudiantes, uno con entrega y otro pendiente. Al volver a entrar, cada estudiante conservó su número de intentos. Esta evidencia respalda el funcionamiento local. La aceptación pedagógica corresponde al tutor tras el piloto y la validación de identidad institucional requiere acceso autorizado por TI. [Recorrido y resultados](Version-0.3.md#evidencia-para-el-tutor--10-de-diciembre-de-2026) · [Protocolo del piloto](../docs/piloto-v03/README.md)
 
 ## Secuencia para validar el login real
 
@@ -65,9 +67,9 @@ Esta propuesta incorpora la validación del login real y conserva el alcance v0.
 
 Las pruebas automatizadas de CAS demuestran comportamiento frente a respuestas simuladas; la prueba HTTPS del 15/11 usó `AUTH_MODE=mock`. Ninguna sustituye una validación contra el servicio institucional real.
 
-## Pendientes funcionales adicionales
+## Estado adicional al 10/12/2026
 
-Para priorización con el tutor: editar actividades y definir su retirada/eliminación preservando las entregas; decidir la política de corrección de perfiles. Actualmente las actividades permiten cerrar, cancelar y reactivar; los perfiles son observaciones sintéticas que se conservan como registros independientes. Estos cambios no se presentan como requisitos originales ya acordados de v0.3.
+En lo técnico se incorporaron sobre `0020_activities_and_llm_pool`: pool multi-API con selector docente, límite de intentos (`max_attempts`), entregas calificadas/escritas/leídas en actividades IA, seguimiento agrupado por paralelo (`G3`/`G24`) y unificación de `/perfiles` con simulación. La aceptación académica queda pendiente del piloto con participantes y corpus autorizado. La validación de CAS y de usuarios UPS queda para el hito institucional, sujeto a aprobación del despliegue y acceso autorizado. El contrato ADAPTIA conserva su criterio independiente, si aplica. Para priorización futura con el tutor sigue abierta la edición/eliminación de actividades y la política de corrección de perfiles.
 
 ## Fuentes internas
 

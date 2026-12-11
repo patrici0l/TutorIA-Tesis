@@ -136,13 +136,13 @@
                 FUENTE {{ $index + 1 }} · {{ hit.source_kind === 'page' ? 'PÁGINA' : 'PÁRRAFO' }}
                 {{ hit.source_index }}
               </p>
-              <h3>{{ hit.document_title }}</h3>
+              <h3 [appMathText]="hit.document_title"></h3>
               <p>{{ hit.course }} · Versión {{ hit.version_number }}</p>
               <p class="filename">{{ hit.filename }} · Fragmento {{ hit.position + 1 }}</p>
             </div>
             <span class="score">Similitud {{ hit.similarity | number: '1.3-3' }}</span>
           </div>
-          <blockquote>{{ hit.text }}</blockquote>
+          <blockquote [appMathText]="hit.text"></blockquote>
           <details>
             <summary>Referencia verificable</summary>
             <dl>
@@ -165,11 +165,7 @@
         respuesta generada por IA.
       </p>
       @if (result.results.length > 5) {
-        <nav aria-label="Páginas de fuentes" class="actions">
-          <button (click)="pageResults(resultOffset() - 5)" [disabled]="resultOffset() === 0">Anteriores</button>
-          <span>{{ resultOffset() + 1 }}–{{ resultOffset() + visibleResults().length }} de {{ result.results.length }}</span>
-          <button (click)="pageResults(resultOffset() + 5)" [disabled]="resultOffset() + 5 >= result.results.length">Siguientes</button>
-        </nav>
+        <app-paginador label="Páginas de fuentes" [offset]="resultOffset()" [total]="result.results.length" (move)="pageResults($event)" />
       }
     </section>
   }

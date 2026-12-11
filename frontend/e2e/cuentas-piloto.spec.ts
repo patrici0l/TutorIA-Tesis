@@ -70,7 +70,7 @@ for (const width of [1280, 390]) {
   });
 }
 
-test('el paralelo revisado recibe exactamente una actividad por estudiante', async ({ page }) => {
+test('el paralelo revisado recibe exactamente una actividad por estudiante', async ({ browser, page }) => {
   for (const name of ['alumna', 'alumno']) {
     await enter(page, name);
     await page.getByRole('button', { name: 'Cerrar sesión' }).click();
@@ -97,17 +97,65 @@ test('el paralelo revisado recibe exactamente una actividad por estudiante', asy
   const result = await (await page.request.get('/api/v1/practice/assignments')).json();
   expect(result.items.filter((row: {title: string}) => row.title === title)
     .map((row: {student_email: string}) => row.student_email).sort()).toEqual(['alumna@example.org', 'alumno@example.org']);
+  const studentPage = await browser.newPage({
+    baseURL: process.env.E2E_BASE_URL, viewport: { width: 390, height: 844 },
+  });
+  const studentPath = (name: string) => '/actividades/' + result.items.find(
+    (row: { title: string; student_email: string }) => row.title === title && row.student_email === name + '@example.org',
+  ).id;
+  try {
+    await enter(studentPage, 'alumna');
+    await studentPage.goto(studentPath('alumna'));
+    for (let question = 0; question < 3; question++) {
+      await expect(studentPage.getByText('Pregunta ' + (question + 1) + ' de 3', { exact: true })).toBeVisible();
+      await studentPage.getByRole('radio').first().check();
+      await studentPage.getByRole('button', { name: 'Comprobar respuesta' }).click();
+      await studentPage.getByRole('button', { name: question === 2 ? 'Ver mi resultado' : 'Siguiente pregunta' }).click();
+    }
+    await expect(studentPage.getByRole('status').filter({ hasText: 'Resultado pendiente de guardar' })).toContainText('compartirla con tu docente');
+    await studentPage.getByRole('button', { name: 'Guardar resultado' }).click();
+    await expect(studentPage.getByText('Resultado pendiente de guardar.')).toHaveCount(0);
+    await expect(studentPage.getByText(/Resultado guardado:/)).toBeVisible();
+    await studentPage.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await enter(studentPage, 'alumno');
+    await studentPage.goto(studentPath('alumno'));
+    await expect(studentPage.getByText(/Intentos guardados: 0/).first()).toBeVisible();
+  } finally {
+    await studentPage.context().close();
+  }
+  await page.reload();
+  await page.getByRole('button', { name: /^Seguimiento/ }).click();
+  await page.getByRole('button', { name: /Por grupo/ }).click();
+  await page.getByLabel('Buscar en esta página').fill('alumna@example.org');
+  const batch = page.locator('.batch-card').filter({ has: page.getByRole('heading', { name: title }) });
+  await expect(batch).toContainText('Visibles: 1 de 2');
+  await expect(batch).toContainText('1/2 con entrega');
+  await batch.getByRole('button', { name: 'Cerrar actividad para G3' }).click();
+  const confirm = page.getByRole('region', {name:'Confirmar cambio de grupo'});
+  await expect(confirm).toContainText('2 estudiantes');
+  await expect(confirm.getByRole('listitem')).toHaveText(['Con entrega: 1', 'Pendientes: 1']);
+  await confirm.getByRole('button', {name:'Confirmar cierre'}).click();
+  await expect(page.getByText(/Actividad .*cerrada para 2 estudiantes/i)).toBeVisible();
+  await page.getByLabel('Buscar en esta página').fill('');
+  await expect(batch.getByRole('row').filter({ hasText: 'alumno@example.org' })).toContainText('Pendiente');
+  for (const name of ['alumna', 'alumno']) {
+    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await enter(page, name);
+    await page.goto(studentPath(name));
+    await expect(page.getByText(/no admite nuevos intentos/)).toBeVisible();
+    await expect(page.getByText(new RegExp('Intentos guardados: ' + (name === 'alumna' ? 1 : 0)))).toBeVisible();
+  }
 });
 
 test('materias, cuestionario e historial desde el menú del estudiante', async ({ page }) => {
   await enter(page, 'alumna');
   await expect(page.getByRole('heading', {name:'Hola, alumna'})).toBeVisible();
   const nav = page.getByRole('navigation', {name:'Navegación principal'});
-  const tab = page.locator('.sidebar-tab');
+  const tab = page.getByRole('button', {name:'Menú', exact:true});
   await expect(tab).toHaveAttribute('aria-expanded', 'false');
   await tab.click();
   await expect(nav).toBeVisible();
-  await tab.click();
+  await page.getByRole('button',{name:'Cerrar menú'}).click();
   await expect(nav).toBeHidden();
   await tab.click();
   await nav.getByRole('link', {name:'Mis materias'}).click();
@@ -120,9 +168,9 @@ test('materias, cuestionario e historial desde el menú del estudiante', async (
   await page.reload();
   await page.getByLabel('Materia y docente').selectOption('curso-b');
   await page.getByRole('button',{name:'Fuentes del docente'}).click();
-  await expect(page.getByText('Rectas · Versión 1')).toBeVisible();
-  await page.getByRole('button',{name:'Evaluaciones'}).click();
-  await page.getByRole('link',{name:'Preparar un cuestionario'}).click();
+  await expect(page.getByRole('listitem').filter({hasText:'Rectas'}).getByText('Versión 1')).toBeVisible();
+  await page.getByRole('button',{name:'Autoevaluación'}).click();
+  await page.getByRole('link',{name:'Preparar cuestionario'}).click();
   await expect(page.locator('#learn-course')).toHaveValue('curso-b');
   await expect(page.locator('#learn-type')).toHaveValue('QUIZ');
   await page.setViewportSize({width:390,height:844});

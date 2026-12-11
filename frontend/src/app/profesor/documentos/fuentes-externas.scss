@@ -171,8 +171,9 @@ a.action-link {
     box-shadow: 0 2px 5px rgba(0, 54, 114, 0.15);
 
     &:hover:not(:disabled) {
-        background: var(--navy);
-        color: #fff;
+        background: var(--blue-soft);
+        color: var(--navy);
+        border-color: var(--blue);
         transform: translateY(-1px);
         box-shadow: var(--shadow-lifted);
     }

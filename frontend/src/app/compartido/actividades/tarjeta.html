@@ -23,7 +23,7 @@
   </div>
 
   <!-- Título y Subtítulo de Cátedra -->
-  <h3 class="font-serif activity-title">{{ item().title }}</h3>
+  <h3 class="font-serif activity-title" [appMathText]="item().title"></h3>
   <p class="bank-name">{{ bankTitle(item().version) }}</p>
   <p class="help date-meta">Asignada el {{ item().created_at | date: 'dd/MM/yyyy' }}</p>
 
@@ -39,7 +39,7 @@
   @if (item().instructions) {
     <div class="instructions">
       <h4 class="instructions-title">Indicaciones del docente</h4>
-      <p class="instructions-body">{{ item().instructions }}</p>
+      <p class="instructions-body" [appMathText]="item().instructions"></p>
     </div>
   }
 
@@ -54,9 +54,14 @@
     <p class="help study-note">
       {{
         item().resource_type === 'QUIZ' || item().resource?.resource_type === 'QUIZ'
-          ? 'Quiz de autoevaluación: las explicaciones se muestran al terminar. El resultado de sesión no se guarda como entrega.'
-          : 'Material de consulta con soluciones. No registra intentos ni confirma la lectura del estudiante.'
+          ? 'Quiz evaluado con registro de intentos y puntuación.'
+          : item().resource_type === 'EXERCISE' || item().resource_type === 'HINT' || item().resource_type === 'FEEDBACK'
+            ? 'Actividad con respuesta escrita y seguimiento docente.'
+            : 'Material de consulta con soluciones y confirmación de lectura.'
       }}
+      @if (item().max_attempts != null) {
+        Límite: {{ item().max_attempts }} {{ item().max_attempts === 1 ? 'intento' : 'intentos' }}.
+      }
     </p>
   } @else {
     <dl class="result-summary">

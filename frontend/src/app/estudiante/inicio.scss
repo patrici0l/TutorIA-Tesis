@@ -101,8 +101,9 @@ a:hover,
   transition: background var(--motion-fast) ease;
 
   &:hover {
-    background: var(--navy);
-    color: #ffffff;
+    background: var(--blue-soft);
+    color: var(--navy);
+    border-color: var(--blue);
     text-decoration: none;
   }
 

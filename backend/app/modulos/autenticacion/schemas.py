@@ -29,6 +29,7 @@ class UserResponse(BaseModel):
 class SessionResponse(BaseModel):
     user: UserResponse
     auth_mode: Literal["mock", "cas"]
+    accounts: bool = False
 
 
 class AuthConfiguration(BaseModel):

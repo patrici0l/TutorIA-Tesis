@@ -43,6 +43,37 @@ describe('Actividades asignadas', () => {
       ],
     }).compileComponents();
   });
+  it('recorre el paralelo de cinco en cinco y conserva su total en la última página', async () => {
+    const students = Array.from({ length: 34 }, (_, index) => ({
+      id: String(index), batch_id: 'grupo', target_group: 'G24', title: 'Derivadas',
+      student_name: 'Estudiante ' + (index + 1), status: 'open', attempts: 0,
+    }));
+    service.list.mockImplementation((offset = 0, limit = 5) => of({
+      offset, limit, total: students.length, items: students.slice(offset, offset + limit),
+      batches: { grupo: { total: 34, completed: 2, attempts: 2, uniform_status: 'open' } },
+    }));
+    const fixture = TestBed.createComponent(TeacherAssignmentsComponent);
+    await fixture.whenStable();
+    fixture.componentInstance.activeView.set('tracking');
+    fixture.componentInstance.switchTrackingMode('grouped');
+    fixture.detectChanges();
+    const view: HTMLElement = fixture.nativeElement;
+    const next = view.querySelector<HTMLButtonElement>('button[aria-label="Siguiente"]')!;
+    const previous = view.querySelector<HTMLButtonElement>('button[aria-label="Anterior"]')!;
+    expect(previous.disabled).toBe(true);
+    expect(view.querySelectorAll('.batch-card tbody tr')).toHaveLength(5);
+    for (let page = 1; page < 7; page++) {
+      next.click();
+      fixture.detectChanges();
+    }
+    expect(next.disabled).toBe(true);
+    expect(view.querySelectorAll('.batch-card tbody tr')).toHaveLength(4);
+    expect(view.querySelector('.batch-card')?.textContent).toContain('Estudiante 34');
+    expect(view.querySelector('.batch-metrics')?.textContent).toContain('2/34');
+    previous.click();
+    fixture.detectChanges();
+    expect(view.querySelector('.batch-card')?.textContent).toContain('Estudiante 26');
+  });
   it.each([['docente-a', 'G24'], ['docente-b', '']])(
     'recupera el destinatario del borrador únicamente para su docente (%s)',
     async (owner, group) => {

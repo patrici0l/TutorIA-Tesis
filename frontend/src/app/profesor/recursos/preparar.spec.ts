@@ -226,13 +226,17 @@ describe('Preparación docente', () => {
       difficulty: 'basic',
       source_scope: 'teacher_wikipedia',
     });
-    call.flush(response);
+    const text = 'Derivada de $f$ o de $y$. ' + response.sources[0].text;
+    call.flush({ ...response, topic: 'Derivar $x^2$', learning_objective: 'Calcular $2x$', sources: [{ ...response.sources[0], text }] });
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('PREPARADO, SIN GENERAR');
-    expect(fixture.nativeElement.querySelector('blockquote').textContent).toBe(
-      response.sources[0].text,
-    );
-    expect(fixture.nativeElement.querySelector('script')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#sources-title math')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.learning-objective math')).not.toBeNull();
+    const excerpt = fixture.nativeElement.querySelector('blockquote');
+    expect(excerpt.querySelectorAll('.katex').length).toBe(2);
+    expect(excerpt.textContent).not.toContain('$');
+    expect(excerpt.textContent).toContain(response.sources[0].text);
+    expect(excerpt.querySelector('script')).toBeNull();
     component.clearResult();
     expect(component.result()).toBeNull();
   });
@@ -638,5 +642,19 @@ describe('Preparación docente', () => {
     fixture.detectChanges();
     expect(button.disabled).toBe(false);
     expect(button.getAttribute('aria-describedby')).toBe('generation-availability');
+  });
+  it('actualiza Mis recursos al volver después de generar un recurso', () => {
+    const fixture = setup();
+    const component = fixture.componentInstance;
+    component.showSaved();
+    http.expectOne('/api/v1/content/history?offset=0&limit=5').flush({ items: [], total: 0, offset: 0, limit: 5 });
+    component.restore({ preparation: response, status: 'prepared', created_at: '', completed_at: null, resource: null, message: null });
+    fixture.detectChanges();
+    component.generate();
+    http.expectOne('/api/v1/content/test-prepared/generate').flush({ id: 'test-prepared', status: 'succeeded', resource: null, message: null });
+    fixture.detectChanges();
+    http.expectOne('/api/v1/content/quota').flush(quota);
+    component.showSaved();
+    http.expectOne('/api/v1/content/history?offset=0&limit=5').flush({ items: [], total: 1, offset: 0, limit: 5 });
   });
 });

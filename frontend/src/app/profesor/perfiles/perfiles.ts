@@ -1,3 +1,4 @@
+import { PaginadorComponent } from '../../compartido/actividades/paginador';
 // Registra y consulta observaciones sintéticas privadas para la adaptación opcional.
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -17,7 +18,7 @@ import { ViewAttention } from '../../compartido/atencion-vista.service';
 
 @Component({
   selector: 'app-performance-profiles',
-  imports: [FormsModule, DatePipe, RouterLink],
+  imports: [PaginadorComponent, FormsModule, DatePipe, RouterLink],
   templateUrl: './perfiles.html',
   styleUrl: './perfiles.scss',
 })

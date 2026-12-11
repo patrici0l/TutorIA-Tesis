@@ -1,3 +1,5 @@
+import { PaginadorComponent } from '../../compartido/actividades/paginador';
+import { MathTextDirective } from '../../compartido/texto-matematico.directive';
 import { ViewAttention } from '../../compartido/atencion-vista.service';
 // Consulta fuentes propias y retira resultados anteriores al iniciar otra búsqueda.
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
@@ -12,7 +14,7 @@ import { SearchService } from './busqueda.service';
 
 @Component({
   selector: 'app-source-search',
-  imports: [FormsModule, DecimalPipe, RouterLink],
+  imports: [PaginadorComponent,MathTextDirective, FormsModule, DecimalPipe, RouterLink],
   templateUrl: './busqueda.html',
   styleUrl: './busqueda.scss',
 })

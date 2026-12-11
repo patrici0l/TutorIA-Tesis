@@ -247,8 +247,9 @@ def history(
     user: Student,
     service: Annotated[HistoryService, Depends(get_history_service)],
     offset: Annotated[int, Query(ge=0, le=100000)] = 0,
+    limit: Annotated[int, Query(ge=1, le=10)] = 10,
 ):
-    return service.page(user.id, offset, 10)
+    return service.page(user.id, offset, limit)
 
 
 @router.get("/history/{identifier}", response_model=HistoryDetail)

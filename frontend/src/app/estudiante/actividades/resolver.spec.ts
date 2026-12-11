@@ -34,7 +34,8 @@ describe('Resolver actividad', () => {
             detail: () =>
               of({
                 id: 'integrales',
-                title: 'Repaso de integrales',
+                title: 'Integra $2x$',
+                instructions: String.raw`Calcula \(\int 2x\,dx\).`,
                 version: 'resource-v1',
                 resource_id: 'r1',
                 status: 'open',
@@ -56,6 +57,8 @@ describe('Resolver actividad', () => {
     const f = TestBed.createComponent(AssignmentPracticeComponent);
     await f.whenStable();
     expect(f.nativeElement.textContent).toContain('La integral de 2x es x² + C.');
+    expect(f.nativeElement.querySelector('h1 math')).not.toBeNull();
+    expect(f.nativeElement.querySelector('.instructions math')).not.toBeNull();
     expect(f.nativeElement.textContent).toContain('Cálculo integral');
     expect(f.nativeElement.textContent).toContain('no registra una calificación');
     expect(f.nativeElement.querySelector('app-practice')).toBeNull();

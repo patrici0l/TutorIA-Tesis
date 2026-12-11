@@ -37,6 +37,19 @@ class PracticeRepository:
     def attempt(self, owner, identifier):
         return self.db.get(PracticeAttempt, (owner, identifier))
 
+    def assignment_attempts_count(self, owner, assignment_id):
+        return (
+            self.db.scalar(
+                select(func.count())
+                .select_from(PracticeAttempt)
+                .where(
+                    PracticeAttempt.owner_id == owner,
+                    PracticeAttempt.assignment_id == assignment_id,
+                )
+            )
+            or 0
+        )
+
     def page(self, owner, offset, limit):
         query = select(PracticeAttempt).where(PracticeAttempt.owner_id == owner)
         rows = self.db.scalars(

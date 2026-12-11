@@ -1,9 +1,12 @@
+import { PaginadorComponent } from '../../compartido/actividades/paginador';
+import { MathTextDirective } from '../../compartido/texto-matematico.directive';
 import { Component, input, output } from '@angular/core';
 import { CourseDocument, DOCUMENT_PAGE_SIZE } from './documentos.model';
 import { indexLabel, processingLabel } from './documentos-etiquetas';
 
 // Presentación y paginación; las operaciones de documentos permanecen en el coordinador.
 @Component({
+  imports: [PaginadorComponent,MathTextDirective],
   selector: 'app-document-library',
   templateUrl: './biblioteca.html',
   styleUrl: './biblioteca.scss',

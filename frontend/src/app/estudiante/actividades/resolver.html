@@ -5,11 +5,11 @@
   @if (auth.user()?.rol === 'student') {
     <header class="page-heading">
       <p class="eyebrow">ACTIVIDAD ASIGNADA · {{ statusLabels[item.status] }}</p>
-      <h1>{{ item.title }}</h1>
+      <h1 [appMathText]="item.title"></h1>
       @if (item.instructions) {
         <details class="activity-instructions">
           <summary>Indicaciones del profesor</summary>
-          <p class="instructions">{{ item.instructions }}</p>
+          <p class="instructions" [appMathText]="item.instructions"></p>
         </details>
       }
       @if (item.status === 'open' && !item.resource_id) {
@@ -21,34 +21,147 @@
     </header>
     @if (item.resource; as resource) {
       <p class="reading-guide">
-        {{ resource.resource_type === 'QUIZ' ? 'Quiz de repaso · Elige tus respuestas para comprobarlas al finalizar.' : 'Material de consulta · No se envían respuestas y no registra una calificación.' }}
+        {{
+          resource.resource_type === 'QUIZ'
+            ? 'Quiz interactivo · Tus respuestas y puntaje se registran al finalizar.'
+            : resource.resource_type === 'EXERCISE' || resource.resource_type === 'HINT' || resource.resource_type === 'FEEDBACK'
+              ? 'Actividad con entrega · Revisa el recurso y envía tu respuesta o procedimiento al profesor.'
+              : 'Material de consulta · Este recurso no registra una calificación; puedes marcarlo como completado al terminar.'
+        }}
+        · Intentos: {{ item.attempts }}{{ item.max_attempts != null ? ' de ' + item.max_attempts : ' (sin límite)' }}.
         @if (item.status !== 'open') {
           La asignación está {{ statusLabels[item.status].toLowerCase() }}; puedes seguir
           consultando el material.
         }
       </p>
-      <app-resource-view [resource]="resource" [compact]="true" />
+      <app-resource-view
+        [resource]="resource"
+        [compact]="true"
+        [assignmentSession]="true"
+        (quizCompleted)="onQuizCompleted($event)"
+      />
+
+      @if (resource.resource_type === 'QUIZ') {
+        <section class="panel submission-panel" aria-label="Estado de entrega del quiz">
+          @if (!canSubmitMore()) {
+            <p role="status">
+              {{
+                item.status !== 'open'
+                  ? 'Esta actividad está ' + statusLabels[item.status].toLowerCase() + ' y ya no admite nuevas entregas.'
+                  : 'Alcanzaste el límite de ' + item.max_attempts + ' intentos para este quiz.'
+              }}
+            </p>
+          } @else if (submitting()) {
+            <p role="status">Guardando tu entrega del quiz…</p>
+          } @else if (submitError()) {
+            <p role="alert">{{ submitError() }}</p>
+            @if (lastQuizAnswers()) {
+              <button type="button" (click)="retryQuizSubmission()">Reintentar guardar entrega</button>
+            }
+          } @else if (submitSuccess()) {
+            <p class="save-ok" role="status">{{ submitSuccess() }}</p>
+          }
+        </section>
+      } @else if (resource.resource_type === 'EXERCISE' || resource.resource_type === 'HINT' || resource.resource_type === 'FEEDBACK') {
+        <section class="panel submission-panel" aria-labelledby="written-submit-title">
+          <h2 id="written-submit-title">Tu entrega para el profesor</h2>
+          @if (canSubmitMore()) {
+            <label for="student-response">Respuesta o procedimiento</label>
+            <textarea
+              id="student-response"
+              name="responseText"
+              rows="4"
+              maxlength="4000"
+              [(ngModel)]="responseText"
+              [disabled]="submitting()"
+              placeholder="Escribe aquí tu desarrollo, solución o reflexión..."
+            ></textarea>
+            <button type="button" (click)="submitWritten()" [disabled]="submitting() || !responseText.trim()">
+              {{ submitting() ? 'Enviando…' : 'Enviar respuesta al profesor' }}
+            </button>
+          } @else {
+            <p role="status">
+              {{
+                item.status !== 'open'
+                  ? 'La actividad está ' + statusLabels[item.status].toLowerCase() + ' y no admite nuevas entregas.'
+                  : 'Alcanzaste el límite de ' + item.max_attempts + ' intentos.'
+              }}
+            </p>
+          }
+          @if (submitError()) { <p role="alert">{{ submitError() }}</p> }
+          @if (submitSuccess()) { <p class="save-ok" role="status">{{ submitSuccess() }}</p> }
+        </section>
+      } @else {
+        <section class="panel submission-panel" aria-labelledby="reading-submit-title">
+          <h2 id="reading-submit-title">Confirmación de lectura</h2>
+          @if (canSubmitMore()) {
+            <label for="reading-note">Nota breve o duda opcional</label>
+            <input
+              id="reading-note"
+              type="text"
+              maxlength="500"
+              [(ngModel)]="responseText"
+              [disabled]="submitting()"
+              placeholder="Opcional: anota qué te quedó claro o una duda..."
+            />
+            <button type="button" (click)="markCompleted()" [disabled]="submitting()">
+              {{ submitting() ? 'Guardando…' : item.completed ? 'Registrar otra revisión' : 'Marcar como completado' }}
+            </button>
+          } @else {
+            <p role="status">
+              {{
+                item.status !== 'open'
+                  ? 'La actividad está ' + statusLabels[item.status].toLowerCase() + '.'
+                  : 'Alcanzaste el límite de ' + item.max_attempts + ' registros.'
+              }}
+            </p>
+          }
+          @if (submitError()) { <p role="alert">{{ submitError() }}</p> }
+          @if (submitSuccess()) { <p class="save-ok" role="status">{{ submitSuccess() }}</p> }
+        </section>
+      }
+
+      @if (item.submissions?.length) {
+        <section class="panel submission-history" aria-labelledby="student-submissions-title">
+          <h2 id="student-submissions-title">Mis entregas registradas ({{ item.submissions!.length }})</h2>
+                  <ul>
+            @for (sub of item.submissions!.slice(submissionOffset(), submissionOffset() + 5); track sub.id; let idx = $index) {
+              <li>
+                <div>
+                  <strong>Entrega #{{ item.submissions!.length - submissionOffset() - idx }}</strong>
+                  · <time [attr.datetime]="sub.created_at">{{ sub.created_at | date: 'dd/MM/yyyy HH:mm' }}</time>
+                </div>
+                @if (sub.score !== null && sub.max_score !== null) {
+                  <p>Resultado: <strong>{{ sub.score }} de {{ sub.max_score }}</strong> aciertos.</p>
+                }
+                @if (sub.response_text) {
+                  <blockquote class="student-quote" [appMathText]="sub.response_text"></blockquote>
+                } @else if (sub.score === null) {
+                  <p>Lectura marcada como completada.</p>
+                }
+              </li>
+            }
+          </ul>
+          <app-paginador label="Páginas de entregas" [offset]="submissionOffset()" [total]="item.submissions!.length" (move)="submissionOffset.set($event)" />
+        </section>
+      }
       <details class="panel source-details" aria-label="Fuentes del recurso">
         <summary>Consultar fuentes del material · {{ item.sources?.length ?? 0 }}</summary>
         <p>Extractos ordenados por relevancia; pueden continuar en otros fragmentos. Las citas corresponden al material guardado por tu docente.</p>
         @for (source of (item.sources ?? []).slice(sourceOffset(), sourceOffset() + 5); track source.citation_id) {
           <article>
-            <h3>{{ source.citation_id }} · {{ source.document_title }}</h3>
+            <h3>{{ source.citation_id }} · <span [appMathText]="source.document_title"></span></h3>
             <p>
               {{ source.source_kind === 'page' ? 'Página' : 'Párrafo' }} {{ source.source_index }}
             </p>
-            <blockquote>{{ source.text }}</blockquote>
+            <blockquote [appMathText]="source.text"></blockquote>
           </article>
         }
         @if ((item.sources?.length ?? 0) > 5) {
-          <nav aria-label="Páginas de citas" class="actions">
-            <button (click)="sourceOffset.set(sourceOffset() - 5)" [disabled]="sourceOffset() === 0">Anteriores</button>
-            <span>Página {{ sourceOffset() / 5 + 1 }}</span>
-            <button (click)="sourceOffset.set(sourceOffset() + 5)" [disabled]="sourceOffset() + 5 >= (item.sources?.length ?? 0)">Siguientes</button>
-          </nav>
+          <app-paginador label="Páginas de citas" [offset]="sourceOffset()" [total]="item.sources?.length ?? 0" (move)="sourceOffset.set($event)" />
         }
       </details>
-    } @else if (item.status === 'open') {
+    } @else if (item.status === 'open' && (item.max_attempts == null || item.attempts < item.max_attempts)) {
       @for (entry of [item]; track entry.id) {
         <app-practice [assignment]="entry" />
       }
@@ -56,8 +169,11 @@
       <section class="panel closed-summary">
         <h2>Resumen de la actividad</h2>
         <p role="status">
-          Esta actividad está {{ statusLabels[item.status].toLowerCase() }} y no admite nuevos
-          intentos. Tus resultados guardados se conservan.
+          {{
+            item.status !== 'open'
+              ? 'Esta actividad está ' + statusLabels[item.status].toLowerCase() + ' y no admite nuevos intentos. Tus resultados guardados se conservan.'
+              : 'Alcanzaste el límite de ' + item.max_attempts + ' intentos para esta actividad. Tus resultados guardados se conservan.'
+          }}
         </p>
         <p>
           Intentos guardados: {{ item.attempts }} · Mejor resultado:

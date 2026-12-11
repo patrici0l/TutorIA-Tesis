@@ -57,6 +57,7 @@ class ContentGeneration(Base):
     status: Mapped[str] = mapped_column(String(20), default="prepared")
     provider: Mapped[str | None] = mapped_column(String(20))
     requested_model: Mapped[str | None] = mapped_column(String(128))
+    key_alias: Mapped[str | None] = mapped_column(String(64))
     model_version: Mapped[str | None] = mapped_column(String(256))
     response_id: Mapped[str | None] = mapped_column(String(256))
     usage: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))

@@ -7,6 +7,7 @@ import {
   inject,
   input,
   OnChanges,
+  output,
   signal,
   SimpleChanges,
 } from '@angular/core';
@@ -24,6 +25,8 @@ export class ResourceViewComponent implements OnChanges {
   readonly compact = input(false);
   readonly resource = input.required<EducationalResource>();
   readonly teacherView = input(false);
+  readonly assignmentSession = input(false);
+  readonly quizCompleted = output<number[]>();
   readonly quizIndex = signal(0);
   readonly quizAnswers = signal<Record<number, number>>({});
   readonly quizSubmitted = signal(false);
@@ -67,10 +70,16 @@ export class ResourceViewComponent implements OnChanges {
       this.quizIndex.update((index) => index + 1);
       this.attention.reveal(this.quizId + '-question');
     } else if (this.quizQuestions().every((_, index) => this.quizAnswers()[index] !== undefined)) {
+      const submittedAnswers = this.quizQuestions().map((_, index) => this.quizAnswers()[index]);
       this.quizSubmitted.set(true);
+      this.quizCompleted.emit(submittedAnswers);
       this.attention.reveal(this.quizId + '-result');
     }
   }
+  lacksSources(text: string): boolean {
+    return /^\s*\{\s*"error"\s*:\s*"insufficient_sources"\s*\}\s*$/.test(text);
+  }
+
   sections(): { heading: string; blocks: CitedText[] }[] {
     const r = this.resource();
     switch (r.resource_type) {

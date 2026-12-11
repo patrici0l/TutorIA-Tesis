@@ -1,7 +1,6 @@
 # Ejemplos de consumo
 
-19/11/2026. Contrato local existente, con avance de v0.3 en la rama
-`feature/v0.3-ejemplos-pistas`. El login institucional y el despliegue siguen pendientes.
+Actualizado: 10/12/2026 (base local `0020_activities_and_llm_pool`). Login institucional CAS y despliegue en servidor siguen pendientes.
 
 Los JSON de esta carpeta son **simulados**, no resultados de una llamada a IA.
 Sus identificadores, documentos, hashes y fechas no corresponden a registros reales.
@@ -153,3 +152,11 @@ entre 1 y 5. Los demás tipos son `EXPLANATION`, `HINT` y `EXERCISE`.
 Generación deshabilitada: 503; acceso retirado: 403; preparación ajena: 404; envío repetido:
 409; fuentes retiradas: 422; cupo agotado: 429. Documentos y gestión de fuentes siguen
 restringidos a docentes. La identidad demo es compartida por rol.
+
+## Ampliación v0.3 (pool multi-API y entregas en actividades)
+
+- `GET /api/v1/content/providers`: lista para docente/admin los slots configurados por proveedor/alias y su disponibilidad diaria (nunca devuelve secretos).
+- `POST /api/v1/content/{id}/generate`: acepta opcionalmente `{"provider_slot": "openai:1", "preferred_model": "gpt-4o-mini"}`; con `{}` usa rotación automática.
+- `POST /api/v1/practice/assignments` y `/deliver`: admiten `max_attempts` (`1..50` o `null`); `/deliver` agrupa por `batch_id` y `target_group`.
+- `POST /api/v1/practice/assignments/{id}/submit`: entrega de actividades `resource-v1` (respuestas de `QUIZ` calificadas en servidor, `response_text` para `EXERCISE`/`HINT`/`FEEDBACK` y confirmación para `EXPLANATION`/`EXAMPLE`).
+- `POST /api/v1/practice/assignments/batch/{batch_id}/status`: cambio masivo de estado del lote docente con verificación optimista (`expected_status`).
