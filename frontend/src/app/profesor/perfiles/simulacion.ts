@@ -1,3 +1,4 @@
+import { Catalog } from '../paralelos/catalogo';
 import { PaginadorComponent } from '../../compartido/actividades/paginador';
 import { MathTextDirective } from '../../compartido/texto-matematico.directive';
 import { Component, OnInit, inject, signal } from '@angular/core';
@@ -16,9 +17,11 @@ export class ClassSimulationComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
   readonly activeTab = signal<'profiles' | 'simulation'>('profiles');
-  readonly students = signal<{email: string; group: string; nombre: string; apellido: string}[]>([]);
+  readonly catalog = signal<Catalog>({groups: [], students: []});
+  get selectedGroup() { return this.catalog().groups.find(g => (g.legacy || g.id) === this.group); }
+  get template() { return this.group === 'G24' ? this.groups.G24 : this.groups.G3; }
   readonly rosterStatus = signal<'loading' | 'ready' | 'error' | 'unavailable'>('loading');
-  group: 'G3' | 'G24' = 'G3';
+  group = 'G3';
   individual = false;
   query = '';
   student = '';
@@ -42,8 +45,14 @@ export class ClassSimulationComponent implements OnInit {
   }
   loadStudents() {
     this.rosterStatus.set('loading');
-    this.auth.students().subscribe({
-      next: rows => { this.students.set(rows); this.rosterStatus.set('ready'); },
+    this.auth.catalog().subscribe({
+      next: data => {
+        this.catalog.set(data);
+        const first = data.groups[0];
+        this.group = first?.legacy || first?.id || '';
+        this.resetRecipient();
+        this.rosterStatus.set('ready');
+      },
       error: error => {
         if (error.status === 403) {
           this.individual = false;
@@ -68,16 +77,17 @@ export class ClassSimulationComponent implements OnInit {
   get matches() {
     const normalize = (value: string) => value.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
     const query = normalize(this.query.trim());
-    return this.students().filter(person => person.group === this.group &&
+    return this.catalog().students.filter(person => this.selectedGroup?.emails.includes(person.email.toLowerCase()) &&
       normalize(person.nombre + ' ' + person.apellido + ' ' + person.email).includes(query));
   }
   get recipient() {
-    const person = this.students().find(p => p.email === this.student && p.group === this.group);
+    const person = this.matches.find(p => p.email === this.student);
     return this.individual && person ? person.email : 'Todo el grupo';
   }
   get supportLabel() { return this.supports.find(s => s.id === this.scenario)?.label; }
   get exercise() {
-    if (this.scenario !== 'pendiente') return this.groups[this.group].exercise;
+    if (!this.selectedGroup?.legacy) return 'Elige un tema de la asignatura al preparar el recurso.';
+    if (this.scenario !== 'pendiente') return this.template.exercise;
     return this.group === 'G3' ? '¿Cómo identificarías la cantidad inicial y el cambio por minuto en un problema de volumen?' :
       '¿Qué relación hay entre las pendientes de dos rectas perpendiculares?';
   }

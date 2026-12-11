@@ -315,3 +315,12 @@ td {
   gap: 4px;
   font-size: 0.85rem;
 }
+
+fieldset.activity-filters { min-width: 0; border: 0; padding: 0; margin-inline: 0; }
+.management {
+  margin-block: 1rem;
+  label { display: grid; gap: .4rem; margin-block: .8rem; }
+  input, textarea { width: 100%; min-width: 0; padding: .7rem; border: 1px solid var(--border); border-radius: 6px; }
+  textarea { min-height: 6rem; }
+  button { margin-block: .25rem; }
+}

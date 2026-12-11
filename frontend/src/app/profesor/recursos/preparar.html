@@ -408,7 +408,7 @@
               class="action-link"
               routerLink="/actividades"
               [queryParams]="{ resource: prepared.id }"
-              [state]="{ deliveryTarget: classScenario && !historyDetail() ? deliveryTarget : null }"
+              [state]="{ deliveryTarget: !historyDetail() ? deliveryTarget : null }"
               >Asignar este recurso →</a
             >
           }

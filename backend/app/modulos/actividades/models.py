@@ -34,6 +34,8 @@ class PracticeAssignment(Base):
         ),
     )
     id: Mapped[UUID] = mapped_column(primary_key=True)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     teacher_id: Mapped[UUID] = mapped_column(ForeignKey("usuarios.id"), index=True)
     student_id: Mapped[UUID] = mapped_column(ForeignKey("usuarios.id"), index=True)
     version: Mapped[str] = mapped_column(String(40))

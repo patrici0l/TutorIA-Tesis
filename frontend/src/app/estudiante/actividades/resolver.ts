@@ -42,7 +42,7 @@ export class AssignmentPracticeComponent implements OnInit {
   readonly statusLabels = ASSIGNMENT_STATUS_LABELS;
   readonly canSubmitMore = computed(() => {
     const item = this.assignment();
-    if (!item || item.status !== 'open') return false;
+    if (!item || item.expired || item.status !== 'open') return false;
     return item.max_attempts == null || item.attempts < item.max_attempts;
   });
 

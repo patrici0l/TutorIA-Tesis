@@ -34,6 +34,7 @@ export class StudentAssignmentsComponent implements OnInit {
     ),
   );
   actionLabel(item: Assignment) {
+    if (item.expired) return item.resource_id ? 'Ver recurso' : 'Ver resultados';
     if (item.resource_type === 'QUIZ') {
       const limitHit = item.max_attempts != null && item.attempts >= item.max_attempts;
       if (item.status !== 'open' || limitHit) return 'Ver entrega';

@@ -1,0 +1,13 @@
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 1rem; }
+section, form { padding: 1.25rem; background: white; border: 1px solid var(--border); border-radius: 12px; min-width: 0; }
+header, .row { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; margin-block: .5rem; }
+.row { width: 100%; justify-content: space-between; padding: .75rem; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; text-align: left; }
+h2 { font-size: 1.15rem; margin: 0 auto 0 0; overflow-wrap: anywhere; }
+button, input { background: white; color: var(--blue); border: 1px solid var(--border); border-radius: 7px; padding: .7rem; font: inherit; }
+button { cursor: pointer; }
+button:hover:enabled, [aria-pressed=true] { background: #edf5ff; border-color: var(--blue); }
+.primary { background: var(--blue); color: white; }
+.primary:hover:enabled { color: var(--blue); }
+label { display: grid; gap: .35rem; margin-block: 1rem; }
+input { width: 100%; min-width: 0; color: inherit; }
+[role=alert] { color: #a32121; }

@@ -4,15 +4,18 @@
 } @else if (assignment(); as item) {
   @if (auth.user()?.rol === 'student') {
     <header class="page-heading">
-      <p class="eyebrow">ACTIVIDAD ASIGNADA · {{ statusLabels[item.status] }}</p>
+      <p class="eyebrow">ACTIVIDAD ASIGNADA · {{ item.status === 'open' && item.expired ? 'Plazo vencido' : statusLabels[item.status] }}</p>
       <h1 [appMathText]="item.title"></h1>
+      @if (item.due_at) {
+        <p>{{ item.expired ? 'Plazo vencido' : 'Fecha límite' }} · {{ item.due_at | date:'dd/MM/yyyy HH:mm':'-0500' }} (Ecuador continental)</p>
+      }
       @if (item.instructions) {
         <details class="activity-instructions">
           <summary>Indicaciones del profesor</summary>
           <p class="instructions" [appMathText]="item.instructions"></p>
         </details>
       }
-      @if (item.status === 'open' && !item.resource_id) {
+      @if (item.status === 'open' && !item.expired && !item.resource_id) {
         <p class="sharing-note">
           Al guardar, compartirás tus intentos y tu mejor resultado con el profesor que asignó la
           actividad.
@@ -29,8 +32,8 @@
               : 'Material de consulta · Este recurso no registra una calificación; puedes marcarlo como completado al terminar.'
         }}
         · Intentos: {{ item.attempts }}{{ item.max_attempts != null ? ' de ' + item.max_attempts : ' (sin límite)' }}.
-        @if (item.status !== 'open') {
-          La asignación está {{ statusLabels[item.status].toLowerCase() }}; puedes seguir
+        @if (item.status !== 'open' || item.expired) {
+          La asignación está {{ (item.status === 'open' && item.expired ? 'vencida' : statusLabels[item.status].toLowerCase()) }}; puedes seguir
           consultando el material.
         }
       </p>
@@ -46,8 +49,8 @@
           @if (!canSubmitMore()) {
             <p role="status">
               {{
-                item.status !== 'open'
-                  ? 'Esta actividad está ' + statusLabels[item.status].toLowerCase() + ' y ya no admite nuevas entregas.'
+                item.status !== 'open' || item.expired
+                  ? 'Esta actividad está ' + (item.status === 'open' && item.expired ? 'vencida' : statusLabels[item.status].toLowerCase()) + ' y ya no admite nuevas entregas.'
                   : 'Alcanzaste el límite de ' + item.max_attempts + ' intentos para este quiz.'
               }}
             </p>
@@ -82,8 +85,8 @@
           } @else {
             <p role="status">
               {{
-                item.status !== 'open'
-                  ? 'La actividad está ' + statusLabels[item.status].toLowerCase() + ' y no admite nuevas entregas.'
+                item.status !== 'open' || item.expired
+                  ? 'La actividad está ' + (item.status === 'open' && item.expired ? 'vencida' : statusLabels[item.status].toLowerCase()) + ' y no admite nuevas entregas.'
                   : 'Alcanzaste el límite de ' + item.max_attempts + ' intentos.'
               }}
             </p>
@@ -110,8 +113,8 @@
           } @else {
             <p role="status">
               {{
-                item.status !== 'open'
-                  ? 'La actividad está ' + statusLabels[item.status].toLowerCase() + '.'
+                item.status !== 'open' || item.expired
+                  ? 'La actividad está ' + (item.status === 'open' && item.expired ? 'vencida' : statusLabels[item.status].toLowerCase()) + '.'
                   : 'Alcanzaste el límite de ' + item.max_attempts + ' registros.'
               }}
             </p>
@@ -161,7 +164,7 @@
           <app-paginador label="Páginas de citas" [offset]="sourceOffset()" [total]="item.sources?.length ?? 0" (move)="sourceOffset.set($event)" />
         }
       </details>
-    } @else if (item.status === 'open' && (item.max_attempts == null || item.attempts < item.max_attempts)) {
+    } @else if (item.status === 'open' && !item.expired && (item.max_attempts == null || item.attempts < item.max_attempts)) {
       @for (entry of [item]; track entry.id) {
         <app-practice [assignment]="entry" />
       }
@@ -170,8 +173,8 @@
         <h2>Resumen de la actividad</h2>
         <p role="status">
           {{
-            item.status !== 'open'
-              ? 'Esta actividad está ' + statusLabels[item.status].toLowerCase() + ' y no admite nuevos intentos. Tus resultados guardados se conservan.'
+            item.status !== 'open' || item.expired
+              ? 'Esta actividad está ' + (item.status === 'open' && item.expired ? 'vencida' : statusLabels[item.status].toLowerCase()) + ' y no admite nuevos intentos. Tus resultados guardados se conservan.'
               : 'Alcanzaste el límite de ' + item.max_attempts + ' intentos para esta actividad. Tus resultados guardados se conservan.'
           }}
         </p>

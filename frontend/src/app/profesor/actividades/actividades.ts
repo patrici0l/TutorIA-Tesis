@@ -1,3 +1,4 @@
+import { Parallel } from '../paralelos/catalogo';
 import { PaginadorComponent } from '../../compartido/actividades/paginador';
 import { MathTextDirective } from '../../compartido/texto-matematico.directive';
 import { NgSelectComponent, NgOptionTemplateDirective } from '@ng-select/ng-select';
@@ -6,7 +7,7 @@ import { AssignmentCardComponent } from '../../compartido/actividades/tarjeta';
 import { AssignmentListState } from '../../compartido/actividades/lista-actividades.state';
 // Gestiona asignaciones docentes y distingue bancos corregibles de material de estudio.
 import { Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PreparationService } from '../recursos/recursos.service';
@@ -103,16 +104,83 @@ export class TeacherAssignmentsComponent implements OnInit {
     status: AssignmentStatus;
     expectedStatus: AssignmentStatus;
   } | null>(null);
-  readonly filtered = computed(() =>
-    (this.page()?.items ?? []).filter(
-      (item) =>
-        (!this.statusFilter() || item.status === this.statusFilter()) &&
-        (!this.typeFilter() || (this.typeFilter() === 'resource') === !!item.resource_id) &&
-        `${item.title} ${item.student_email} ${item.student_name ?? ''} ${item.target_group ?? ''}`
-          .toLocaleLowerCase()
-          .includes(this.search().trim().toLocaleLowerCase()),
-    ),
-  );
+  readonly filtered = computed(() => this.page()?.items ?? []);
+  readonly archived = signal(false);
+  readonly managementError = signal('');
+  operation: 'edit' | 'archive' | 'duplicate' | null = null;
+  due = '';
+  editDue = '';
+  editTitle = '';
+  editInstructions = '';
+
+  deadline(value: string) {
+    if (!value) return null;
+    return new Date(value + '-05:00').toISOString();
+  }
+
+  begin(item: Assignment, operation: 'edit' | 'archive' | 'duplicate') {
+    this.operation = operation;
+    this.statusError.set('');
+    this.statusSuccess.set('');
+    this.managementError.set('');
+    this.editTitle = item.title;
+    this.editInstructions = item.instructions;
+    this.editDue = item.due_at ? formatDate(item.due_at, 'yyyy-MM-ddTHH:mm', 'en-US', '-0500') : '';
+  }
+
+  canEdit(item: Assignment) {
+    const summary = item.batch_id ? this.page()?.batches?.[item.batch_id] : null;
+    return !item.expired && item.status === 'open' && !item.attempts &&
+      (!summary || (summary.uniform_status === 'open' && !summary.completed));
+  }
+
+  manage(item: Assignment) {
+    if (this.changing() || this.loading() || !this.operation) return;
+    const editing = this.operation === 'edit';
+    const action = editing
+      ? this.service.edit(item, this.editTitle, this.editInstructions, this.deadline(this.editDue))
+      : this.service.archive(item, !item.archived_at);
+    this.changing.set(true);
+    this.managementError.set('');
+    action.pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: result => {
+        this.changing.set(false);
+        this.statusSuccess.set((editing ? 'Cambios guardados' : item.archived_at ? 'Actividad restaurada' : 'Actividad archivada')
+          + ' · ' + result.updated + ' destinatarios');
+        this.load(editing ? this.page()?.offset : 0);
+      },
+      error: err => {
+        this.changing.set(false);
+        const message = typeof err.error?.detail === 'string' ? err.error.detail : 'Revisa los datos e inténtalo de nuevo.';
+        if (err.status === 409) {
+          this.load(this.page()?.offset);
+          this.statusSuccess.set('');
+          this.statusError.set(message);
+        } else this.managementError.set(message);
+      },
+    });
+  }
+
+  duplicate(item: Assignment) {
+    if (this.saving() || this.resourceLoading()) return;
+    this.submission = null;
+    this.recipients.set([]);
+    this.success.set('');
+    this.formError.set('');
+    this.resourceError.set('');
+    this.selectedResource.set(null);
+    this.version = item.version;
+    this.title = item.title;
+    this.instructions = item.instructions;
+    this.maxAttempts = item.max_attempts ?? null;
+    this.due = this.group = this.email = '';
+    this.wholeGroup = false;
+    this.operation = null;
+    this.activeView.set('assign');
+    if (item.resource_id) this.openResource(item.resource_id, item.title);
+    else this.attention.reveal('assignment-recipient-title');
+  }
+
   readonly groupedBatches = computed(() => {
     const groups = new Map<string, Assignment[]>();
     for (const item of this.filtered()) {
@@ -151,7 +219,9 @@ export class TeacherAssignmentsComponent implements OnInit {
   selectActivity(id: string) {
     const next = this.selectedId() === id ? null : id;
     this.submissionOffset.set(0);
+    this.operation = null;
     this.selectedId.set(next);
+    if (next) this.attention.reveal('activity-detail');
     this.detailTab.set('overview');
     this.pendingChange.set(null);
     this.selectedDetail.set(null);
@@ -188,7 +258,9 @@ export class TeacherAssignmentsComponent implements OnInit {
   readonly recipientOffset = signal(0);
   readonly submissionOffset = signal(0);
   readonly recipients = signal<DeliveryRecipient[]>([]);
-  readonly groupAvailable = signal(false);
+  readonly groups = signal<Parallel[]>([]);
+  readonly groupAvailable = computed(() => this.groups().length > 0);
+  get selectedGroup() { return this.groups().find(g => (g.legacy || g.id) === this.group); }
   group = '';
   wholeGroup = false;
   title = '';
@@ -200,19 +272,30 @@ export class TeacherAssignmentsComponent implements OnInit {
   ngOnInit() {
     this.load();
     const id = this.route.snapshot.queryParamMap.get('resource');
-    if (this.auth.mode() === 'mock') {
-      this.auth.configuration().pipe(takeUntilDestroyed(this.destroy)).subscribe({
-        next: config => this.groupAvailable.set(!!config.accounts),
-        error: () => this.groupAvailable.set(false),
+    if (this.auth.mode() === 'mock' && this.teacher()) {
+      const target = history.state?.deliveryTarget;
+      this.auth.catalog().pipe(takeUntilDestroyed(this.destroy)).subscribe({
+        next: data => {
+          this.groups.set(data.groups);
+          if (target && this.auth.user()?.id === target.owner) {
+            if (!data.groups.some(g => (g.legacy || g.id) === target.group)) {
+              this.formError.set('El paralelo ya no está disponible. Revisa el destinatario.');
+              return;
+            }
+            this.group = target.group;
+            this.email = target.email ?? '';
+            this.wholeGroup = target.email === null;
+          }
+        },
+        error: err => {
+          if (err.status !== 403) this.formError.set('No se pudieron cargar los paralelos.');
+        },
       });
     }
-    const target = history.state?.deliveryTarget;
-    if (target && this.auth.user()?.id === target.owner && ['G3', 'G24'].includes(target.group)) {
-      this.group = target.group;
-      this.email = target.email ?? '';
-      this.wholeGroup = target.email === null;
-    }
-    if (id && this.teacher()) {
+    if (id && this.teacher()) this.openResource(id);
+  }
+
+  private openResource(id: string, title?: string) {
       this.version = 'resource-v1';
       this.resourceLoading.set(true);
       this.resources
@@ -227,7 +310,7 @@ export class TeacherAssignmentsComponent implements OnInit {
               return;
             }
             this.selectedResource.set(detail);
-            this.title = detail.resource.title.slice(0, 120);
+            this.title = title ?? detail.resource.title.slice(0, 120);
             this.attention.reveal('assignment-recipient-title');
           },
           error: () => {
@@ -238,15 +321,22 @@ export class TeacherAssignmentsComponent implements OnInit {
             this.attention.reveal('assignment-resource-error');
           },
         });
-    }
   }
+
   load(offset = 0, limit?: number) {
-    if (this.loading() || this.changing() || this.saving()) return;
+    if (this.changing() || this.saving()) return;
+    this.operation = null;
+    this.statusError.set('');
     this.pendingChange.set(null);
     this.pendingBatchChange.set(null);
     this.selectedId.set(null);
     this.selectedDetail.set(null);
-    this.listing.load(offset, limit);
+    const filters: Record<string, string> = {};
+    if (this.search().trim()) filters['search'] = this.search().trim();
+    if (this.statusFilter()) filters['state'] = this.statusFilter();
+    if (this.typeFilter()) filters['kind'] = this.typeFilter();
+    if (this.archived()) filters['archived'] = 'true';
+    this.listing.load(offset, limit, Object.keys(filters).length ? filters : undefined);
   }
   get contentLabel() { return this.contentOptions().find(option => option.value === this.version)?.label; }
   get selection() {
@@ -257,6 +347,18 @@ export class TeacherAssignmentsComponent implements OnInit {
     this.saving.set(true);
     this.formError.set('');
     this.success.set('');
+    if (this.due && Date.parse(this.deadline(this.due)!) <= Date.now()) {
+      this.saving.set(false);
+      this.formError.set('Selecciona una fecha límite futura.');
+      return;
+    }
+    const course = this.version === 'resource-v1' ? this.selectedResource()?.course : 'Cálculo Diferencial';
+    if (this.group && course?.trim().toLowerCase() !== this.selectedGroup?.course.toLowerCase()) {
+      this.saving.set(false);
+      this.formError.set('Elige un recurso de la asignatura del paralelo antes de continuar.');
+      this.attention.reveal('assignment-form-error');
+      return;
+    }
     this.service.recipients(this.selection).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: people => {
         this.recipientOffset.set(0);
@@ -287,6 +389,7 @@ export class TeacherAssignmentsComponent implements OnInit {
     }
     const data = {
       student_email: this.recipients()[0].email,
+      due_at: this.deadline(this.due),
       title: this.title.trim(),
       instructions: this.instructions.trim(),
       version: this.version,
@@ -316,9 +419,14 @@ export class TeacherAssignmentsComponent implements OnInit {
           this.recipients.set([]);
           this.saving.set(false);
           this.submission = null;
+          this.due = '';
           this.title = '';
           this.instructions = '';
           this.maxAttempts = null;
+          this.archived.set(false);
+          this.search.set('');
+          this.typeFilter.set('');
+          this.statusFilter.set('');
           this.success.set(`Actividad asignada a ${count} ${count === 1 ? 'estudiante' : 'estudiantes'}.`);
           this.attention.reveal('assignment-success');
           this.load();
@@ -362,7 +470,7 @@ export class TeacherAssignmentsComponent implements OnInit {
           );
           this.changing.set(false);
           this.pendingChange.set(null);
-          if (updated.batch_id) this.load(this.page()?.offset ?? 0, this.page()?.limit);
+          if (updated.batch_id || this.statusFilter()) this.load(this.page()?.offset ?? 0, this.page()?.limit);
           this.statusSuccess.set(
             `Actividad «${updated.title}»: ${this.statusLabels[updated.status].toLowerCase()}.`,
           );

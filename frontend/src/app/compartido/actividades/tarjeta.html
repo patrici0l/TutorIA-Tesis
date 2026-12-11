@@ -6,7 +6,7 @@
       [class.badge-open]="item().status === 'open'"
       [class.inactive]="item().status !== 'open'"
     >
-      {{ statusLabels[item().status] }}
+      {{ item().archived_at ? 'Archivada · ' : '' }}{{ item().expired && item().status === 'open' ? 'Plazo vencido' : statusLabels[item().status] }}
     </span>
 
     <span class="badge type-badge">

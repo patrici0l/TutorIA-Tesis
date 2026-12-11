@@ -1,0 +1,55 @@
+<h1>Mis paralelos</h1>
+<p>Estudiantes sintéticos · Los cambios de matrícula se aplican a futuras asignaciones.</p>
+@if (error()) { <p role="alert">{{ error() }} <button (click)="refresh()">Actualizar</button></p> }
+@if (notice()) { <p role="status">{{ notice() }}</p> }
+<fieldset [disabled]="busy()">
+  <section>
+    <header><h2>Paralelos activos</h2><button class="primary" (click)="open(null)">Crear paralelo</button></header>
+    @for (group of catalog().groups.slice(groupOffset, groupOffset + 5); track group.id) {
+      <button class="row" [attr.aria-pressed]="selected()?.id === group.id" (click)="open(group)">
+        <strong>{{ group.code }} · {{ group.course }}</strong><span>{{ group.emails.length }} estudiantes</span>
+      </button>
+    } @empty { <p>{{ busy() ? 'Cargando…' : 'Sin paralelos activos.' }}</p> }
+    <app-paginador label="Paralelos activos" [offset]="groupOffset" [total]="catalog().groups.length" (move)="groupOffset=$event"/>
+  </section>
+  @if (editing) {
+    <form (ngSubmit)="save()" #form="ngForm">
+      <h2>{{ creating ? 'Nuevo paralelo' : 'Editar paralelo' }}</h2>
+      <label>Asignatura<input name="course" [readonly]="!!selected()?.legacy" required maxlength="160" [(ngModel)]="course"></label>
+      <label>Código<input name="code" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,19}" maxlength="20" placeholder="G4" [(ngModel)]="code"></label>
+      <header><button class="primary" [disabled]="form.invalid || !course.trim()">Guardar paralelo</button>
+        <button type="button" (click)="editing=false; creating=false">Cancelar</button></header>
+    </form>
+  } @else if (selected(); as group) {
+    <section>
+      <header><h2>{{ group.code }} · {{ group.course }}</h2>
+        <button (click)="open(group); editing=true">Editar</button>
+        <button (click)="confirm='archive'">Archivar</button>
+      </header>
+      @if (confirm === 'archive') {
+        <p>Se ocultará este paralelo para nuevas asignaciones. Las actividades y entregas seguirán en Seguimiento.</p>
+        <button (click)="archive(group)">Confirmar archivo</button> <button (click)="confirm=''">Cancelar</button>
+      } @else {
+        <header>
+          <button [attr.aria-pressed]="!adding()" (click)="mode(false)">Matriculados ({{ group.emails.length }})</button>
+          <button [attr.aria-pressed]="adding()" (click)="mode(true)">Agregar estudiantes</button>
+          @if (group.emails.length) {
+            <a routerLink="/actividades" [state]="{deliveryTarget:{owner:auth.user()?.id, group:group.legacy || group.id, email:null}}">Asignar actividad →</a>
+          }
+        </header>
+        <label>Buscar por nombre o correo<input type="search" [ngModel]="query()" (ngModelChange)="query.set($event); offset=0; confirm=''"></label>
+        @for (person of people().slice(offset,offset+5); track person.email) {
+          <div class="row"><div><strong>{{ person.nombre }} {{ person.apellido }}</strong><br>{{ person.email }}</div>
+            @if (adding()) { <button (click)="update(group,person.email,true)">Agregar</button> }
+            @else if (confirm === person.email) {
+              <span>Conservará sus entregas anteriores.</span>
+              <button (click)="update(group,person.email,false)">Confirmar retiro</button>
+              <button (click)="confirm=''">Cancelar</button>
+            } @else { <button (click)="confirm=person.email">Retirar</button> }
+          </div>
+        } @empty { <p>{{ query() ? 'Sin coincidencias.' : adding() ? 'Todos están matriculados.' : 'Agrega estudiantes para poder asignar actividades.' }}</p> }
+        <app-paginador label="Estudiantes" [offset]="offset" [total]="people().length" (move)="offset=$event; confirm=''"/>
+      }
+    </section>
+  }
+</fieldset>

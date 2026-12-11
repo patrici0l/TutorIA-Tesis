@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 from app.modulos.contenidos.preparation_schemas import PreparationSource
 from app.modulos.contenidos.schemas import EducationalResource, ResourceType
@@ -16,7 +16,18 @@ class AssignmentStatusChange(BaseModel):
     expected_status: AssignmentStatus
 
 
+class ActivityEdit(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=120)
+    instructions: str = Field(max_length=2000)
+    due_at: AwareDatetime | None
+    expected_due_at: AwareDatetime | None
+    expected_title: str
+    expected_instructions: str
+
+
 class AssignmentDraft(BaseModel):
+    due_at: AwareDatetime | None = None
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     id: UUID
     version: Literal["derivadas-v1", "reglas-v1", "resource-v1"]
@@ -35,7 +46,7 @@ class AssignmentDraft(BaseModel):
 class AssignmentSubmission(AssignmentDraft):
     student_email: EmailStr
     batch_id: UUID | None = None
-    target_group: Literal["G3", "G24"] | None = None
+    target_group: str | None = Field(default=None, max_length=20)
 
 
 class AssignmentAttemptView(BaseModel):
@@ -50,6 +61,9 @@ class AssignmentAttemptView(BaseModel):
 
 
 class AssignmentResult(BaseModel):
+    due_at: datetime | None = None
+    archived_at: datetime | None = None
+    expired: bool = False
     id: UUID
     version: str
     title: str
@@ -123,7 +137,7 @@ class AssignmentPage(BaseModel):
 class RecipientSelection(BaseModel):
     model_config = ConfigDict(extra="forbid")
     email: EmailStr | None = None
-    group: Literal["G3", "G24"] | None = None
+    group: Literal["G3", "G24"] | UUID | None = None
 
 
 class DeliveryConfirmation(BaseModel):

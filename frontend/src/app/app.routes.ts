@@ -44,6 +44,11 @@ export const routes: Routes = [
     loadComponent: () => import('./profesor/metricas/metricas').then((m) => m.MetricsComponent),
   },
   {
+    path: 'paralelos', data: { workspace: 'teacher' }, title: 'Mis paralelos',
+    canActivate: [authGuard],
+    loadComponent: () => import('./profesor/paralelos/paralelos').then(m => m.ParallelsComponent),
+  },
+  {
     path: 'perfiles', data: { workspace: 'teacher' },
     title: 'Perfiles y planificación de clase',
     canActivate: [authGuard],

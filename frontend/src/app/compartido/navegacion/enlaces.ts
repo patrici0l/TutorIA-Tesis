@@ -24,6 +24,7 @@ const student: NavigationItem[] = [
 const teacher: NavigationItem[] = [
   { path: '/documentos', label: 'Mis documentos', description: 'Sube y prepara tus materiales de clase' },
   { path: '/recursos', label: 'Recursos', description: 'Crea recursos o retoma los que guardaste' },
+  { path: '/paralelos', label: 'Mis paralelos', description: 'Organiza estudiantes por asignatura' },
   { path: '/actividades', label: 'Asignar y revisar actividades', description: 'Entrega recursos y consulta las respuestas' },
   { path: '/accesos', label: 'Acceso de estudiantes', description: 'Gestiona quién puede usar los materiales de cada asignatura' },
   { path: '/busqueda', label: 'Buscar fuentes', description: 'Consulta tus documentos preparados' },

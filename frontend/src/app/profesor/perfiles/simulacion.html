@@ -29,8 +29,16 @@
     <p>Este escenario utiliza estudiantes sintéticos.</p>
     <label for="group">Paralelo</label>
     <select #parallel id="group" [(ngModel)]="group" (ngModelChange)="resetRecipient()">
-      <option value="G3">G3 · Matutino</option><option value="G24">G24 · Vespertino</option>
+      @for (entry of catalog().groups; track entry.id) {
+        <option [value]="entry.legacy || entry.id">{{ entry.code }} · {{ entry.course }}</option>
+      }
     </select>
+    @if (rosterStatus() === 'error') {
+      <p role="alert">No se pudo cargar la lista de paralelos.</p>
+      <button (click)="loadStudents()">Reintentar</button>
+    } @else if (rosterStatus() === 'ready' && !selectedGroup?.emails?.length) {
+      <a routerLink="/paralelos">Agregar estudiantes en Mis paralelos</a>
+    }
     <fieldset><legend>¿Para quién es la práctica?</legend>
       <label><input type="radio" name="scope" [checked]="!individual" (change)="individual = false; resetRecipient()"> Todo el grupo</label>
       @if (auth.mode() === 'mock' && rosterStatus() !== 'unavailable') {
@@ -44,7 +52,7 @@
       } @else {
         <label for="search">Buscar por nombre o correo</label>
         <input id="search" type="search" [(ngModel)]="query" (ngModelChange)="changeStudentPage(0)">
-        <label for="person">Estudiante de {{ group }}</label>
+        <label for="person">Estudiante de {{ selectedGroup?.code }}</label>
         <select id="person" [(ngModel)]="student" (ngModelChange)="preview = false">
           <option value="">Selecciona un estudiante</option>
           @for (p of matches.slice(studentOffset, studentOffset + 5); track p.email) { <option [value]="p.email">{{ p.nombre }} {{ p.apellido }} · {{ p.email }}</option> }
@@ -61,17 +69,17 @@
           <span><strong>{{ s.label }}</strong><small>{{ s.hint }}</small></span></label>
       }
     </div>
-    <button class="primary" [disabled]="!scenario || (individual && !student)" (click)="preview = true; resultHeading.focus()">Ver propuesta</button>
+    <button class="primary" [disabled]="!selectedGroup?.emails?.length || !scenario || (individual && !student)" (click)="preview = true; resultHeading.focus()">Ver propuesta</button>
   </section>
   <section class="panel result" [hidden]="!preview">
     <h2 #resultHeading tabindex="-1">3. Revisar la propuesta</h2>
     @if (preview && scenario) {
-      <p><strong>{{ recipient }}</strong> · {{ group }} · {{ supportLabel }}</p>
+      <p><strong>{{ recipient }}</strong> · {{ selectedGroup?.code }} · {{ supportLabel }}</p>
       <p [appMathText]="activities[scenario]"></p><blockquote [appMathText]="exercise"></blockquote>
       <p>El siguiente paso abre un borrador editable. La selección del destinatario todavía no envía la actividad.</p>
       <div class="actions"><button (click)="preview = false; parallel.focus()">Cambiar selección</button>
         <a class="primary" routerLink="/recursos" [state]="{ simulationRecipient: recipient, deliveryTarget: rosterStatus() === 'ready' ? { owner: auth.user()?.id, group, email: individual ? student : null } : null }"
-          [queryParams]="{course: 'Cálculo Diferencial', group, scenario, topic: groups[group].topic, objective: activities[scenario] + ' ' + exercise}">Preparar actividad →</a></div>
+          [queryParams]="{course: selectedGroup?.course, group, scenario, topic: selectedGroup?.legacy ? template.topic : '', objective: activities[scenario] + ' ' + exercise}">Preparar actividad →</a></div>
     }
   </section>
   </div>

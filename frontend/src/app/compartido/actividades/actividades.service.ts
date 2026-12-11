@@ -18,9 +18,9 @@ export interface DeliveryRecipient { id: string; email: string; name: string }
 @Injectable({ providedIn: 'root' })
 export class AssignmentService {
   private readonly http = inject(HttpClient);
-  list(offset = 0, limit = 5, pending = false) {
+  list(offset = 0, limit = 5, pending = false, filters: Record<string, string> = {}) {
     return this.http.get<AssignmentPage>('/api/v1/practice/assignments', {
-      params: pending ? { offset, limit, pending } : { offset, limit },
+      params: pending ? { offset, limit, pending } : { offset, limit, ...filters },
     });
   }
   detail(id: string) {
@@ -37,6 +37,7 @@ export class AssignmentService {
       activity: {
         id: activity.id,
         title: activity.title,
+        due_at: activity.due_at,
         version: activity.version,
         instructions: activity.instructions,
         resource_id: activity.resource_id,
@@ -52,6 +53,16 @@ export class AssignmentService {
       '/api/v1/practice/assignments/' + encodeURIComponent(assignmentId) + '/submit',
       payload,
     );
+  }
+  edit(item: Assignment, title: string, instructions: string, due_at: string | null) {
+    return this.http.put<{updated: number}>('/api/v1/practice/assignments/' + item.id + '/edit', {
+      title, instructions, due_at, expected_title: item.title, expected_instructions: item.instructions,
+      expected_due_at: item.due_at ?? null,
+    });
+  }
+  archive(item: Assignment, archived: boolean) {
+    return this.http.post<{updated: number}>('/api/v1/practice/assignments/' + item.id + '/archive',
+      {}, { params: { archived } });
   }
   changeStatus(item: Assignment, status: AssignmentStatus) {
     return this.http.post<Assignment>(

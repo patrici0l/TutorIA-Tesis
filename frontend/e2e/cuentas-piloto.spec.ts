@@ -126,7 +126,7 @@ test('el paralelo revisado recibe exactamente una actividad por estudiante', asy
   await page.reload();
   await page.getByRole('button', { name: /^Seguimiento/ }).click();
   await page.getByRole('button', { name: /Por grupo/ }).click();
-  await page.getByLabel('Buscar en esta página').fill('alumna@example.org');
+  await page.getByLabel('Buscar en todas las páginas').fill('alumna@example.org');
   const batch = page.locator('.batch-card').filter({ has: page.getByRole('heading', { name: title }) });
   await expect(batch).toContainText('Visibles: 1 de 2');
   await expect(batch).toContainText('1/2 con entrega');
@@ -136,7 +136,7 @@ test('el paralelo revisado recibe exactamente una actividad por estudiante', asy
   await expect(confirm.getByRole('listitem')).toHaveText(['Con entrega: 1', 'Pendientes: 1']);
   await confirm.getByRole('button', {name:'Confirmar cierre'}).click();
   await expect(page.getByText(/Actividad .*cerrada para 2 estudiantes/i)).toBeVisible();
-  await page.getByLabel('Buscar en esta página').fill('');
+  await page.getByLabel('Buscar en todas las páginas').fill('');
   await expect(batch.getByRole('row').filter({ hasText: 'alumno@example.org' })).toContainText('Pendiente');
   for (const name of ['alumna', 'alumno']) {
     await page.getByRole('button', { name: 'Cerrar sesión' }).click();
@@ -178,4 +178,85 @@ test('materias, cuestionario e historial desde el menú del estudiante', async (
   await nav.getByRole('link',{name:'Historial',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Historial de práctica',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+});
+
+test('gestiona un paralelo privado y conserva el destinatario al asignar', async ({ page }) => {
+  await enter(page, 'alumna');
+  await page.getByRole('button', {name: 'Cerrar sesión'}).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await enter(page, 'docente');
+  await page.goto('/paralelos');
+  const code = 'P' + randomUUID().slice(0, 8).toUpperCase();
+  await page.getByRole('button', { name: 'Crear paralelo' }).click();
+  await page.getByLabel('Asignatura', {exact: true}).fill('Cálculo Diferencial');
+  await page.getByLabel('Código', {exact: true}).fill(code);
+  await page.getByRole('button', { name: 'Guardar paralelo' }).click();
+  await page.getByRole('button', { name: 'Agregar estudiantes' }).click();
+  await page.getByRole('searchbox').fill('alumna@example.org');
+  await page.getByRole('button', { name: 'Agregar', exact: true }).click();
+  await page.getByRole('link', { name: /Asignar actividad →/ }).click();
+  await expect(page.getByLabel('Paralelo de entrega').locator('option:checked')).toContainText(code);
+  await expect(page.getByLabel('Entregar a todo el paralelo')).toBeChecked();
+  await page.getByLabel('Título', {exact: true}).fill(code);
+  await page.getByRole('button', {name: 'Revisar entrega'}).click();
+  await expect(page.getByRole('region', {name:'Confirmar entrega'})).toContainText('alumna@example.org');
+  await page.getByRole('button', {name: 'Confirmar entrega'}).click();
+  await expect(page.getByText('Actividad asignada a 1 estudiante.')).toBeVisible();
+  await page.goto('/paralelos');
+  await page.getByRole('button', {name: new RegExp(code)}).click();
+  await page.getByRole('button', {name: 'Retirar'}).click();
+  await page.getByRole('button', {name: 'Confirmar retiro'}).click();
+  await expect(page.getByText('Matriculados (0)')).toBeVisible();
+  await page.getByRole('button', {name: 'Archivar'}).click();
+  await page.getByRole('button', {name: 'Confirmar archivo'}).click();
+  await expect(page.getByRole('status').filter({hasText: 'Paralelo archivado'})).toBeVisible();
+  await expect(page.getByRole('button', {name: new RegExp(code)})).toHaveCount(0);
+  const history = await (await page.request.get('/api/v1/practice/assignments')).json();
+  expect(history.items.find((item: {title:string}) => item.title === code)).toMatchObject({
+    target_group: code, student_email: 'alumna@example.org',
+  });
+});
+
+test('edita, archiva, restaura y duplica un borrador sin destinatario', async ({page}) => {
+  await enter(page, 'alumno');
+  await page.getByRole('button', {name: 'Cerrar sesión'}).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await enter(page, 'docente');
+  await page.goto('/actividades');
+  const title = 'Gestión ' + randomUUID();
+  const click = (name: string) => page.getByRole('button', {name, exact:true}).click();
+  await page.getByLabel('Título', {exact:true}).fill(title);
+  await page.getByLabel('Correo del estudiante').fill('alumno@example.org');
+  await page.getByLabel(/Fecha límite opcional/).fill('2099-02-01T12:30');
+  await click('Revisar entrega');
+  await click('Confirmar entrega');
+  await click('Ver seguimiento');
+  await page.getByLabel('Buscar en todas las páginas').fill(title);
+  const detail = page.getByRole('button',{name: 'Ver detalle de ' + title});
+  await detail.click();
+  await click('Editar actividad');
+  await expect(page.getByLabel('Fecha límite · Ecuador continental')).toHaveValue('2099-02-01T12:30');
+  await page.getByLabel('Título de la actividad').fill(title+' editada');
+  await click('Guardar cambios');
+  await expect(page.getByText(/Cambios guardados/)).toBeVisible();
+  await detail.click();
+  await click('Cerrar actividad');
+  await click('Confirmar cambio');
+  await expect(page.getByText(/Actividad .*cerrada/)).toBeVisible();
+  await detail.click();
+  await click('Archivar actividad');
+  await click('Confirmar archivo');
+  await expect(detail).toHaveCount(0);
+  await click('Archivadas');
+  await detail.click();
+  await click('Restaurar actividad');
+  await click('Confirmar restauración');
+  await expect(detail).toHaveCount(0);
+  await click('Actuales');
+  await detail.click();
+  await click('Duplicar actividad');
+  await click('Crear borrador');
+  await expect(page.getByLabel('Título', {exact:true})).toHaveValue(title+' editada');
+  await expect(page.getByLabel('Correo del estudiante')).toHaveValue('');
+  await expect(page.getByLabel(/Fecha límite opcional/)).toHaveValue('');
 });

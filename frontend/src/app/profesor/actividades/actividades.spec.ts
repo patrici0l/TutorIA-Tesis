@@ -38,7 +38,7 @@ describe('Actividades asignadas', () => {
             },
           },
         },
-        { provide: AuthService, useValue: { user, mode: signal('mock'), configuration: () => of({accounts: true}) } },
+        { provide: AuthService, useValue: { user, mode: signal('mock'), catalog: () => of({groups: [{legacy: 'G24', id: 'demo', code: 'G24', emails: []}]}), configuration: () => of({accounts: true}) } },
         { provide: AssignmentService, useValue: service },
       ],
     }).compileComponents();

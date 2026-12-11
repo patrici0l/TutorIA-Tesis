@@ -10,7 +10,7 @@
       } @else if (activities(); as page) {
         @for (activity of page.items; track activity.id) {
           <a class="activity" [routerLink]="['/actividades', activity.id]"><span [appMathText]="activity.title"></span>
-            <small>Abrir →</small></a>
+            <small>@if (activity.due_at) { Hasta {{ activity.due_at | date:'dd/MM HH:mm':'-0500' }} (Ecuador) · } Abrir →</small></a>
         } @empty { <p class="muted-copy">Estás al día con los ejercicios asignados. En «Ver todas» puedes consultar también los materiales de lectura.</p> }
       } @else { <p role="status" class="muted-copy">Consultando actividades…</p> }
     </section>

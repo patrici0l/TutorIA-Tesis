@@ -1,11 +1,12 @@
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
 
 from app.base_datos.session import get_session
 from app.configuracion.settings import Settings
 from app.main import create_app
+from app.modulos.actividades.models import PracticeAssignment
 from app.modulos.contenidos.models import ContentGeneration
 from app.modulos.contenidos.repositorios.generation_claim_repository import (
     GenerationClaimRepository,
@@ -99,7 +100,35 @@ def test_resource_submissions_limits_and_pending_visibility(trace_database):
             created = client.post("/api/v1/practice/assignments", json=payload, headers=headers)
             assert created.status_code == 200, created.text
 
+        unavailable = client.post(
+            "/api/v1/practice/assignments/deliver",
+            headers=headers,
+            json={
+                "selection": {"email": student.institutional_email},
+                "recipient_ids": [str(student.id)],
+                "activity": {
+                    "id": str(uuid4()),
+                    "title": "Copia",
+                    "version": "resource-v1",
+                    "resource_id": str(ex_id),
+                },
+            },
+        )
+        assert unavailable.status_code == 409
+        assert "fuentes" in unavailable.json()["detail"]
+
         current = student
+        exercise = db.get(PracticeAssignment, UUID(ex_assign_id))
+        exercise.due_at = datetime.now(UTC) - timedelta(seconds=1)
+        db.commit()
+        late = client.post(
+            f"/api/v1/practice/assignments/{ex_assign_id}/submit",
+            headers=headers,
+            json={"id": str(uuid4()), "response_text": "Entrega fuera de plazo"},
+        )
+        assert late.status_code == 409 and "plazo" in late.json()["detail"]
+        exercise.due_at = None
+        db.commit()
         pending_before = client.get("/api/v1/practice/assignments?pending=true&limit=20")
         assert pending_before.status_code == 200
         pending_ids = {item["id"] for item in pending_before.json()["items"]}
@@ -240,8 +269,12 @@ def test_batch_delivery_and_batch_status_transitions(trace_database, monkeypatch
         partial = client.get("/api/v1/practice/assignments?limit=1").json()
         assert len(partial["items"]) == 1
         assert partial["batches"][batch_id] == {
-            "total": 2, "completed": 0, "attempts": 0, "average": None,
-            "max_score": 3, "uniform_status": "open",
+            "total": 2,
+            "completed": 0,
+            "attempts": 0,
+            "average": None,
+            "max_score": 3,
+            "uniform_status": "open",
         }
 
         wrong_total = client.post(
@@ -322,3 +355,84 @@ def test_claim_repository_slot_usage_isolates_key_aliases(trace_database):
     after = counter.slot_usage(slots)["slots"]
     assert after["gemini:1"]["used"] == before["gemini:1"]["used"] + 1
     assert after["gemini:respaldo"]["used"] == before["gemini:respaldo"]["used"] + 1
+
+
+def test_management_search_and_deadline(trace_database):
+    db, _, owners = trace_database
+    teacher, other = (db.get(User, owner) for owner in owners)
+    current = teacher
+    app = create_app()
+    app.dependency_overrides[get_current_user] = lambda: current
+    app.dependency_overrides[get_session] = lambda: db
+    base = "/api/v1/practice/assignments"
+    headers = {"X-Prototipo-Client": "web"}
+    batch = uuid4()
+    students = [_make_student(db, f"test{i}-{uuid4().hex}@example.org") for i in range(7)]
+    for student in students:
+        db.add(
+            PracticeAssignment(
+                id=uuid4(),
+                teacher_id=teacher.id,
+                student_id=student.id,
+                batch_id=batch,
+                version="reglas-v1",
+                title="Taller",
+                target_group="G3",
+                instructions="",
+                status="open",
+            )
+        )
+    db.commit()
+    with TestClient(app, headers=headers) as client:
+        last = client.get(base, params={"offset": 6}).json()["items"][0]
+        result = client.get(
+            base, params={"search": last["student_email"], "kind": "practice", "state": "open"}
+        ).json()
+        assert result["total"] == 1 and result["batches"][str(batch)]["total"] == 7
+        path = base + "/" + last["id"]
+        future = (datetime.now(UTC) + timedelta(days=1)).isoformat()
+        edit = dict(
+            title="Nuevo",
+            instructions="Resolver",
+            due_at=future,
+            expected_title="Taller",
+            expected_instructions="",
+            expected_due_at=None,
+        )
+        current = other
+        assert client.put(path + "/edit", json=edit).status_code == 404
+        current = teacher
+        assert client.put(path + "/edit", json=edit).json() == {"updated": 7}
+        assert client.put(path + "/edit", json=edit).status_code == 409
+        assert client.post(path + "/archive?archived=true").status_code == 409
+        current = next(s for s in students if s.institutional_email == last["student_email"])
+        row = db.get(PracticeAssignment, UUID(last["id"]))
+        row.due_at = datetime.now(UTC) - timedelta(seconds=1)
+        db.commit()
+        assert client.get(path).json()["expired"]
+        assert client.get(base + "?pending=true").json()["total"] == 0
+        attempt = dict(
+            id=str(uuid4()), assignment_id=last["id"], version="reglas-v1", answers=[1, 0, 2]
+        )
+        assert client.post("/api/v1/practice/attempts", json=attempt).status_code == 409
+        row.due_at = datetime.fromisoformat(future)
+        db.commit()
+        assert client.post("/api/v1/practice/attempts", json=attempt).is_success
+        current = teacher
+        edit.update(
+            expected_title="Nuevo",
+            expected_instructions="Resolver",
+            expected_due_at=future,
+            title="Cambio",
+        )
+        assert client.put(path + "/edit", json=edit).status_code == 409
+        edit.update(title="Nuevo", due_at=None)
+        assert client.put(path + "/edit", json=edit).is_success
+        assert client.post(
+            base + f"/batch/{batch}/status", json={"expected_status": "open", "status": "closed"}
+        ).is_success
+        assert client.post(path + "/archive?archived=true").json() == {"updated": 7}
+        assert client.get(base).json()["total"] == 0
+        assert client.get(base + "?archived=true").json()["total"] == 7
+        assert client.post(path + "/archive?archived=false").is_success
+        assert client.get(path).json()["attempts"] == 1

@@ -84,6 +84,10 @@ export class PreparationComponent implements OnInit {
   ngOnInit() {
     const params = this.route.snapshot.queryParamMap;
     const group = params.get('group'), scenario = params.get('scenario');
+    if (group && this.deliveryTarget?.owner === this.auth.user()?.id && this.deliveryTarget.group === group) {
+      this.objective = params.get('objective') ?? '';
+      this.openScenarioOnLoad = true;
+    }
     if ((group === 'G3' || group === 'G24') &&
         (scenario === 'refuerzo' || scenario === 'practica' || scenario === 'reto' || scenario === 'pendiente')) {
       this.openScenarioOnLoad = true;

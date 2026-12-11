@@ -1,4 +1,5 @@
 // Mantiene la identidad en memoria; la cookie de sesión permanece bajo control del servidor.
+import { Catalog, groupsUrl } from '../profesor/paralelos/catalogo';
 import { inject, Injectable, signal } from '@angular/core';
 import { HttpBackend, HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { catchError, map, Observable, of, tap, throwError } from 'rxjs';
@@ -22,6 +23,9 @@ export class AuthService {
   login(email: string, password: string) {
     return this.http.post<void>('/api/v1/auth/accounts/login', {email, password},
       {headers: {'X-Prototipo-Client': 'web'}});
+  }
+  catalog() {
+    return this.http.post<Catalog>(groupsUrl + '/catalog', {}, {headers: {'X-Prototipo-Client': 'web'}});
   }
   students() {
     return this.http.get<{email: string; group: string; nombre: string; apellido: string}[]>('/api/v1/auth/accounts/students');

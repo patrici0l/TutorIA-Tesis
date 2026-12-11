@@ -1,4 +1,6 @@
 # Corrige bancos fijos en servidor y valida estado, versión y reenvío del intento.
+from datetime import UTC, datetime
+
 from fastapi import HTTPException
 
 from app.modulos.practica.schemas import ANSWER_KEYS, PracticeProgress
@@ -16,7 +18,9 @@ class PracticeService:
             if assignment.version != submission.version:
                 raise HTTPException(409, "El bloque no corresponde a esta actividad.")
             # Una actividad cerrada admite recuperar el mismo intento, pero no crear otro.
-            if assignment.status != "open":
+            due = getattr(assignment, "due_at", None)
+            expired = due is not None and due <= datetime.now(UTC)
+            if assignment.status != "open" or expired:
                 existing = self.repository.attempt(owner, submission.id)
                 if (
                     existing is not None
@@ -25,6 +29,8 @@ class PracticeService:
                     and existing.assignment_id == submission.assignment_id
                 ):
                     return existing
+                if expired:
+                    raise HTTPException(409, "El plazo de entrega terminó.")
                 raise HTTPException(
                     409,
                     "La actividad está cerrada o cancelada y no admite nuevos intentos. "

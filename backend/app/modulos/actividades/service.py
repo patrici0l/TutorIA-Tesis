@@ -1,4 +1,6 @@
 # Valida destinatario, recurso propio y cambios de estado sin sobrescribir conflictos.
+from datetime import UTC, datetime
+
 from fastapi import HTTPException
 
 from app.modulos.actividades.schemas import AssignmentPage
@@ -11,6 +13,8 @@ class AssignmentService:
     def create(self, user, submission, *, commit=True):
         if user.rol not in ("teacher", "admin"):
             raise HTTPException(403, "Solo un docente puede asignar actividades.")
+        if getattr(submission, "due_at", None) and submission.due_at <= datetime.now(UTC):
+            raise HTTPException(422, "Selecciona una fecha límite futura.")
         if submission.resource_id is not None:
             resource = self.repository.resource(user.id, submission.resource_id)
             if resource is None:
@@ -27,7 +31,7 @@ class AssignmentService:
             row.teacher_id != user.id
             or row.student_id != student.id
             or any(
-                getattr(row, key) != getattr(submission, key)
+                getattr(row, key, None) != getattr(submission, key, None)
                 for key in (
                     "version",
                     "title",
@@ -36,6 +40,7 @@ class AssignmentService:
                     "max_attempts",
                     "batch_id",
                     "target_group",
+                    "due_at",
                 )
             )
         ):
@@ -51,6 +56,57 @@ class AssignmentService:
             raise HTTPException(404, "Actividad no disponible.")
         return row
 
+    def manage(self, user, identifier, *, edit=None, archived=None):
+        if user.rol not in ("teacher", "admin"):
+            raise HTTPException(403, "Solo el docente puede gestionar la actividad.")
+        original = self.detail(user, identifier)
+        if original["batch_id"]:
+            rows = self.repository.lock_batch(user.id, original["batch_id"])
+        else:
+            rows = [self.repository.lock_owned(user.id, identifier)]
+        if not rows or not all(rows):
+            raise HTTPException(404, "Actividad no disponible.")
+        now = datetime.now(UTC)
+        if edit is None:
+            if archived and any(row.status == "open" for row in rows):
+                raise HTTPException(409, "Cierra la actividad para todos antes de archivarla.")
+            for row in rows:
+                row.archived_at = now if archived else None
+        else:
+            if any(
+                row.archived_at
+                or row.title != edit.expected_title
+                or row.instructions != edit.expected_instructions
+                or row.due_at != edit.expected_due_at
+                for row in rows
+            ):
+                raise HTTPException(409, "La actividad cambió. Actualiza el seguimiento.")
+            if edit.due_at != edit.expected_due_at and edit.due_at and edit.due_at <= now:
+                raise HTTPException(422, "Selecciona una fecha límite futura.")
+            if edit.title != edit.expected_title or edit.instructions != edit.expected_instructions:
+                if any(row.status != "open" or (row.due_at and row.due_at <= now) for row in rows):
+                    raise HTTPException(409, "Solo puedes editar actividades abiertas y vigentes.")
+                if self.repository.has_submissions([row.id for row in rows]):
+                    raise HTTPException(409, "Ya hay entregas. Solo puedes cambiar el plazo.")
+            for row in rows:
+                row.title = edit.title
+                row.instructions = edit.instructions
+                row.due_at = edit.due_at
+        self.repository.db.commit()
+        return {"updated": len(rows)}
+
+    @staticmethod
+    def check_status(rows, status):
+        for row in rows:
+            if getattr(row, "archived_at", None):
+                raise HTTPException(409, "Restaura la actividad antes de cambiar su estado.")
+            if (
+                status == "open"
+                and getattr(row, "due_at", None)
+                and row.due_at <= datetime.now(UTC)
+            ):
+                raise HTTPException(409, "Amplía o retira el plazo antes de reabrir.")
+
     def change_status(self, user, identifier, change):
         if user.rol not in ("teacher", "admin"):
             raise HTTPException(403, "Solo un docente puede cambiar el estado de una actividad.")
@@ -62,6 +118,7 @@ class AssignmentService:
             raise HTTPException(
                 409, "El estado cambió. Actualiza las actividades antes de continuar."
             )
+        self.check_status([row], change.status)
         self.repository.change_status(row, change.status)
         return self.detail(user, identifier)
 
@@ -74,13 +131,13 @@ class AssignmentService:
         if change.expected_total is not None and len(rows) != change.expected_total:
             raise HTTPException(409, "Los destinatarios cambiaron. Actualiza el seguimiento.")
         if any(
-            row.status != change.status and row.status != change.expected_status
-            for row in rows
+            row.status != change.status and row.status != change.expected_status for row in rows
         ):
             raise HTTPException(
                 409,
                 "El estado de al menos un destinatario cambió. Actualiza antes de continuar.",
             )
+        self.check_status(rows, change.status)
         self.repository.change_batch_status(rows, change.status)
         return {"batch_id": str(batch_id), "updated": len(rows), "status": change.status}
 
@@ -106,6 +163,8 @@ class AssignmentService:
                 return existing
             raise HTTPException(409, "Esta entrega ya se registró con otro contenido.")
 
+        if getattr(assignment, "due_at", None) and assignment.due_at <= datetime.now(UTC):
+            raise HTTPException(409, "El plazo de entrega terminó.")
         if assignment.status != "open":
             raise HTTPException(
                 409,
@@ -172,9 +231,11 @@ class AssignmentService:
             max_score=max_score,
         )
 
-    def page(self, user, offset, limit, pending=False):
-        rows, total = self.repository.page(user, offset, limit, pending=pending)
+    def page(self, user, offset, limit, pending=False, **filters):
+        rows, total = self.repository.page(user, offset, limit, pending=pending, **filters)
         batches = {}
         if user.rol in ("teacher", "admin"):
-            batches = self.repository.batch_summaries(user, {r["batch_id"] for r in rows if r["batch_id"]})
+            batches = self.repository.batch_summaries(
+                user, {r["batch_id"] for r in rows if r["batch_id"]}
+            )
         return AssignmentPage(items=rows, total=total, offset=offset, limit=limit, batches=batches)

@@ -36,6 +36,9 @@ export interface ActivitySubmissionResult {
 }
 
 export interface Assignment {
+  due_at?: string | null;
+  expired?: boolean;
+  archived_at?: string | null;
   id: string;
   version: string;
   title: string;
@@ -70,6 +73,7 @@ export interface AssignmentPage {
   limit: number;
 }
 export interface AssignmentSubmission {
+  due_at?: string | null;
   resource_id?: string;
   id: string;
   student_email: string;
